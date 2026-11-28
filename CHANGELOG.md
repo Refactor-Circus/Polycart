@@ -2,7 +2,7 @@
 
 ## [Unreleased](https://github.com/Refactor-Circus/Polycart/compare/v2.0.0...main)
 
-## [v2.0.0](https://github.com/Refactor-Circus/Polycart/compare/v0.1.0...v2.0.0) - 2026-11-23
+## [v2.0.0](https://github.com/Refactor-Circus/Polycart/compare/v0.1.0...v2.0.0) - 2026-11-28
 
 Polycart is now a JSON API and an MCP server, with no PHP UI of its own. Atrium v2 is the optional UI: it loads Polycart's new Atrium module, whose pages read and change carts through the JSON API and the new TypeScript client.
 
