@@ -63,6 +63,8 @@ it('mentions Atrium nowhere in the PHP package, its workbench or its build files
 
     foreach ($paths as $path) {
         foreach (packageFiles($path) as $file) {
+            $file = str_replace('\\', '/', $file);
+
             if (in_array($file, $allowed, true)) {
                 continue;
             }
