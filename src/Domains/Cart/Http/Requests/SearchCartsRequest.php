@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace RefactorCircus\Polycart\Domains\Cart\Http\Requests;
 
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use RefactorCircus\Keystone\Http\Requests\Request;
 use RefactorCircus\Polycart\Domains\Cart\Actions\ListCartsAction;
@@ -39,6 +40,14 @@ final class SearchCartsRequest extends Request
             ...$this->safe()->only(['per_page', 'cursor']),
         ]);
 
-        return CartResource::collection(app(ListCartsAction::class)->execute($filters, $this->actor()))->response();
+        return CartResource::collection(app(ListCartsAction::class)->execute($filters, $this->viewer()))->response();
+    }
+
+    /**
+     * Whose carts to list: everyone's for staff who may view every cart.
+     */
+    private function viewer(): ?Model
+    {
+        return $this->allows('viewAll', CartModel::class) ? null : $this->actor();
     }
 }

@@ -387,9 +387,27 @@ With `polycart.authorization` on (the default), every call acts as the authentic
 
 - Lists show only the carts that user can access.
 - New carts are owned by that user.
-- Every call goes through the Gate, using the policies in `polycart.policies`, which has an entry for every Polycart model. By default a cart's owner may do anything with it and everyone else gets what their role grants; lines and members follow their cart, and a cart's tree paths are visible to whoever sees the cart but never changed. Point a model at your own policy class to replace it.
+- Every call goes through the Gate, using the policies in `polycart.policies`, which has an entry for every Polycart model. By default a cart's owner may do anything with it and everyone else gets what their role grants, or what their [Polycart abilities](#permissions) grant; lines and members follow their cart, and a cart's tree paths are visible to whoever sees the cart but never changed. Point a model at your own policy class to replace it.
 
 Turn authorization off only for trusted server-to-server use.
+
+### Permissions
+
+A shopper needs no permission to start, list and manage their own carts, or to use what their role on a shared cart grants. Staff who look after other people's carts, the cart types and the dashboard widgets need Polycart's abilities, defined in Keystone's `Abilities` and asked through Keystone's `Permissions`. A cart ability counts when it is granted in the cart's scope (such as its team), a parent scope or everywhere; `polycart.carts.view` granted everywhere also makes lists, search and stats cover every cart.
+
+| Ability | Allows | Granted to |
+|---|---|---|
+| `polycart.carts.view` | Viewing other people's carts, their lines, members and tree; granted everywhere, listing, searching and counting every cart | `admin` |
+| `polycart.carts.update` | Editing other people's carts: renaming, changing, clearing and merging their lines | `admin` |
+| `polycart.carts.delete` | Deleting other people's carts | `admin` |
+| `polycart.carts.share` | Sharing other people's carts, changing their members and visibility | `admin` |
+| `polycart.carts.transition` | Moving other people's carts between statuses | `admin` |
+| `polycart.carts.convert` | Converting other people's carts to another type | `admin` |
+| `polycart.carts.manage` | The abilities a cart type adds (`approve`, `checkout`) on other people's carts | `admin` |
+| `polycart.cart-types.view` | Listing the cart types (`GET /types`, `list-cart-types`, the Atrium types screen) | `admin`, `member` |
+| `polycart.stats.view` | Reading the stats (`GET /stats`, `cart-stats`): the Atrium "Carts by type" and "Recent carts" widgets | `admin`, `member` |
+
+`admin` gets every ability: none reaches beyond carts. `member` gets only what the Atrium screens and widgets browse without reaching anyone else's carts. With refactor-circus/guardian, run `php artisan guardian:sync-permissions` to create them; new built-in roles get them by `grantTo`, existing roles need them granted by hand. Without a role store, Keystone asks the Gate, so define them there (`Gate::define('polycart.stats.view', fn ($user) => true)`, or a `Gate::before`). The [roles and permissions guide](docs/roles-and-permissions.md#polycart-abilities) maps each to the policy ability it widens.
 
 | Method | Path | Does |
 | --- | --- | --- |
@@ -458,7 +476,7 @@ A missing or empty `q`, a `q` longer than 191 characters, or a `per_page` out of
 
 ### Who sees what
 
-With `polycart.authorization` on, both endpoints answer `401` to a guest and `403` to a user whom the cart policy refuses `viewAny`. A signed-in user's counts, recent carts and search results hold only the carts that user can access.
+With `polycart.authorization` on, both endpoints answer `401` to a guest. Stats answer `403` without `polycart.stats.view`, search to a user whom the cart policy refuses `viewAny`. A signed-in user's counts, recent carts and search results hold only the carts that user can access, or every cart with `polycart.carts.view` granted everywhere.
 
 ## OpenAPI and the TypeScript client
 

@@ -227,10 +227,10 @@ With `polycart.authorization` on, which is the default, each call is checked aga
 
 | Operation | HTTP | MCP | Ability |
 | --- | --- | --- | --- |
-| List types | `GET /types` | `list-cart-types` | `viewAny` on `CartModel` |
-| List carts | `GET /carts` | `list-carts` | `viewAny` on `CartModel`. Only accessible carts are returned. |
-| Search carts | `GET /search?q=` (`polycart.search.index`) | `list-carts` with `search` | `viewAny` on `CartModel`. Only accessible carts are returned. |
-| Stats | `GET /stats` (`polycart.stats.show`) | `cart-stats` | `viewAny` on `CartModel`. Counts and recent carts cover only accessible carts. |
+| List types | `GET /types` | `list-cart-types` | `viewTypes` on `CartModel`: the `polycart.cart-types.view` ability |
+| List carts | `GET /carts` | `list-carts` | `viewAny` on `CartModel`. Only accessible carts are returned, or every cart for a user who passes `viewAll` (`polycart.carts.view` everywhere). |
+| Search carts | `GET /search?q=` (`polycart.search.index`) | `list-carts` with `search` | `viewAny` on `CartModel`. Only accessible carts are returned, or every cart with `viewAll`. |
+| Stats | `GET /stats` (`polycart.stats.show`) | `cart-stats` | `viewStats` on `CartModel`: the `polycart.stats.view` ability. Counts and recent carts cover only accessible carts, or every cart with `viewAll`. |
 | Create or get active cart | `POST /carts`, `POST /carts/active` | `create-cart`, `active-cart` | `create` on `CartModel`. The user becomes the owner. `update` on the parent when `parent_id` is given. |
 | Show a cart | `GET /carts/{cart}` | `show-cart` | `view` |
 | Update, clear | `PATCH /carts/{cart}`, `POST .../clear` | `update-cart`, `clear-cart` | `update` |
@@ -245,7 +245,7 @@ With `polycart.authorization` on, which is the default, each call is checked aga
 
 A failed check returns `403` over HTTP (`401` for a caller who is not signed in) and `Unauthorized.` over MCP. Turn `polycart.authorization` off only for trusted server-to-server callers.
 
-A front end built on the JSON API, such as Atrium v2, gets exactly these answers for its signed-in user: Polycart grants no one more than their role on each cart allows, on any surface.
+A front end built on the JSON API, such as Atrium v2, gets exactly these answers for its signed-in user: Polycart grants no one more than their role on each cart, or their Polycart abilities, allow, on any surface.
 
 ## Policies
 
@@ -262,12 +262,31 @@ Polycart registers a policy for each of its models from `polycart.policies`:
 
 What the bundled policies allow:
 
-- **`CartPolicy`**: a cart's owner may do anything with it. Everyone else gets what their role on the cart grants. Anyone signed in passes `viewAny` and `create`. The `CartModel` entry also covers every type's subclass.
+- **`CartPolicy`**: a cart's owner may do anything with it. Everyone else gets what their role on the cart grants, or what their [Polycart abilities](#polycart-abilities) grant in the cart's scope or everywhere. Anyone signed in passes `viewAny` and `create` (a user owns the carts they start, and lists hold only what they can access); `viewAll`, `viewTypes` and `viewStats` ask for `polycart.carts.view`, `polycart.cart-types.view` and `polycart.stats.view`. The `CartModel` entry also covers every type's subclass.
 - **`CartLinePolicy`**: reading lines needs `view` on the cart. Adding, changing or removing them needs `update`.
 - **`CartMemberPolicy`**: listing members needs `view` on the cart. Sharing, changing a role or unsharing needs `share`.
 - **`CartPathPolicy`**: reading a cart's tree paths needs `view` on the cart. Paths are written by the cart when it is created, so creating, changing or removing one is never allowed.
 
 The line, member and path policies ask the Gate about the cart, so they follow whichever cart policy is registered.
+
+### Polycart abilities
+
+Roles on a cart come from its type and reach only the carts someone is shared into. For staff who look after other people's carts, Polycart also defines abilities in Keystone's registry, asked through Keystone's `Permissions` (a role store such as refactor-circus/guardian, or the Gate when none is installed). `CartPolicy` checks them after the owner and the cart role, in the cart's scope (its `scope_type`/`scope_id`, such as a team), so a grant there, in a parent scope or everywhere counts:
+
+| Cart policy ability | Polycart ability |
+| --- | --- |
+| `view` (and lines, members and paths read through it) | `polycart.carts.view` |
+| `update` (lines, clear, merge) | `polycart.carts.update` |
+| `delete` | `polycart.carts.delete` |
+| `share` (members, visibility) | `polycart.carts.share` |
+| `transition` (whatever ability the type names for the move) | `polycart.carts.transition` |
+| `convert` (whatever ability the type names for the target) | `polycart.carts.convert` |
+| any ability a type adds (`approve`, `checkout`) | `polycart.carts.manage` |
+| `viewAll` (lists, search and stats cover every cart) | `polycart.carts.view`, granted everywhere |
+| `viewTypes` | `polycart.cart-types.view` |
+| `viewStats` | `polycart.stats.view` |
+
+The README's [Permissions](../README.md#permissions) table lists who gets each by default.
 
 ### Replacing a policy
 

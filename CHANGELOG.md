@@ -12,6 +12,7 @@ Atrium 2.1 rebuilds its front end on Nuxt 4, moves its shared module API to `2.0
 - **The JSON API and the MCP route need Passport's `auth:api`.** `polycart.routes.middleware` changes from `['api']` to `['api', 'auth:api']`, and `polycart.mcp.web.middleware` from `[]` to `['auth:api']`. A caller signed in only to the session gets 401.
 - **Polycart requires `laravel/passport` (`^13.12`).**
 - `refactor-circus/keystone` is required at `^2.1`, and the dev dependencies `refactor-circus/cortex` and `refactor-circus/keen` at `^2.1`.
+- **Polycart defines a full permission set, and listing cart types and reading stats now need it.** `PolycartAbilities` defines `polycart.carts.view`, `.update`, `.delete`, `.share`, `.transition`, `.convert` and `.manage`, `polycart.cart-types.view` and `polycart.stats.view` in Keystone's `Abilities` (`admin` gets all, `member` the types and stats). `GET /types` and `list-cart-types` need `polycart.cart-types.view` (`CartPolicy::viewTypes`), and `GET /stats` and `cart-stats` (the Atrium widgets) need `polycart.stats.view` (`CartPolicy::viewStats`), where any signed-in user passed before: without them they answer 403 / `Unauthorized.`. A cart's owner and its shared roles keep every right they had, and starting, listing and searching one's own carts stays open. `CartPolicy` now also allows other people's carts to whoever holds the matching `polycart.carts.*` ability in the cart's scope or everywhere, and `polycart.carts.view` everywhere (`CartPolicy::viewAll`) makes lists, search and stats cover every cart. `CartPolicy::ownsOrAllows()` takes the Polycart ability as a fourth argument; a subclass that calls or overrides it must pass it.
 
 ### Upgrading from v2.0
 
@@ -20,6 +21,11 @@ Atrium 2.1 rebuilds its front end on Nuxt 4, moves its shared module API to `2.0
 3. A published `config/polycart.php` keeps its v2.0 middleware: set `routes.middleware` to `['api', 'auth:api']` (keeping any extras, e.g. `['api', 'auth:api', 'can:manage-carts']`) and `mcp.web.middleware` to `['auth:api']`, or republish with `php artisan vendor:publish --tag=polycart-config --force`. To keep another guard, set it there instead (`['api', 'auth:sanctum']`).
 4. Upgrade Atrium to 2.1 at the same time if you use Polycart's Atrium module.
 5. Tests that call the API after `actingAs($user, 'web')` sign in to the `api` guard instead: `Passport::actingAs($user)` or `actingAs($user, 'api')`.
+6. Grant Polycart's abilities. With refactor-circus/guardian, run `php artisan guardian:sync-permissions` to create them; built-in roles created from now on get their `grantTo` abilities, but existing roles do not: grant `polycart.cart-types.view` and `polycart.stats.view` to the roles whose users browse the cart types or see the dashboard widgets, and the `polycart.carts.*` abilities to staff roles that look after other people's carts. Without a role store, Keystone asks the Gate: define them there (`Gate::define('polycart.stats.view', fn ($user) => true)`, or a `Gate::before`), or the types list and stats answer 403.
+
+### Added
+
+- `RefactorCircus\Polycart\Support\Authorization\PolycartAbilities`, registered from `PolycartServiceProvider::boot()`, and the `CartPolicy` methods `viewAll`, `viewTypes` and `viewStats`. The README's "Permissions" table and the roles and permissions guide list the abilities.
 
 ### Changed
 

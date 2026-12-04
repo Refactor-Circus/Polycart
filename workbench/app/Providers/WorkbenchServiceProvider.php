@@ -14,6 +14,7 @@ use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Foundation\Http\Kernel;
 use Illuminate\JsonSchema\JsonSchemaTypeFactory;
 use Illuminate\Routing\Route;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use RefactorCircus\Keystone\Http\Resources\JsonResource;
 use RefactorCircus\Polycart\Domains\Cart\Http\Resources\CartStatsResource;
@@ -133,6 +134,11 @@ class WorkbenchServiceProvider extends ServiceProvider
                 $kernel->appendMiddlewareToGroup('web', SignInWorkbenchUser::class);
             }
         });
+
+        // No role store here, so the Gate answers Polycart's abilities: the
+        // demo user browses the cart types and stats as a `member` would.
+        Gate::define('polycart.cart-types.view', fn (mixed $user): bool => true);
+        Gate::define('polycart.stats.view', fn (mixed $user): bool => true);
 
         if ($this->app->runningInConsole()) {
             $this->commands([ExportOpenApiCommand::class]);
