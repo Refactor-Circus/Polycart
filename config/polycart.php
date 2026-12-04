@@ -154,15 +154,25 @@ return [
     | endpoints. The package's openapi.json and its TypeScript client
     | (@refactor-circus/polycart-client) describe these routes. It is off by
     | default because it can read and change every cart. A front end built
-    | on the API, such as an admin UI, needs it on: enable it behind your
-    | own auth middleware.
+    | on the API, such as an admin UI, needs it on.
+    |
+    | middleware: The auth middleware every route runs behind. By default
+    |             ['api', 'auth:api']: callers sign in through Laravel
+    |             Passport (run `php artisan passport:install`, give the
+    |             `api` guard the `passport` driver in config/auth.php and
+    |             add HasApiTokens to your user model). A page that runs
+    |             Passport's CreateFreshApiToken signs its browser calls in
+    |             with the `laravel_token` cookie; other callers send a
+    |             Passport access token. To keep another guard, replace the
+    |             list, e.g. ['api', 'auth:sanctum']. Never leave it without
+    |             a guard.
     |
     */
 
     'routes' => [
         'enabled' => false,
         'prefix' => 'polycart',
-        'middleware' => ['api'],
+        'middleware' => ['api', 'auth:api'],
     ],
 
     /*
@@ -173,13 +183,17 @@ return [
     | The same operations as the JSON API, as MCP tools for agents. Expose it
     | over HTTP, locally over stdio, or both.
     |
+    | web.middleware: ['auth:api'] by default, Passport's guard, as for the
+    |                 JSON API. Replace it to keep another guard, e.g.
+    |                 ['auth:sanctum']. Never leave it without a guard.
+    |
     */
 
     'mcp' => [
         'web' => [
             'enabled' => false,
             'route' => 'mcp/polycart',
-            'middleware' => [],
+            'middleware' => ['auth:api'],
         ],
         'local' => [
             'enabled' => false,

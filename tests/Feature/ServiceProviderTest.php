@@ -104,6 +104,21 @@ it('keeps the JSON API off by default, and says what describes it and how to exp
         ->and($contents)->toContain('openapi.json', 'client', 'auth middleware');
 });
 
+it('puts the JSON API and the MCP route behind Passport\'s auth:api guard by default', function (): void {
+    /** @var array{routes: array{middleware: list<string>}, mcp: array{web: array{middleware: list<string>}}} $config */
+    $config = require packagePath('config/polycart.php');
+
+    expect($config['routes']['middleware'])->toBe(['api', 'auth:api'])
+        ->and($config['mcp']['web']['middleware'])->toBe(['auth:api'])
+        ->and(app('router')->getRoutes()->getByName('polycart.carts.index')?->gatherMiddleware())->toContain('api', 'auth:api');
+
+    $this->getJson('/polycart/types')->assertUnauthorized();
+
+    signInToApi();
+
+    $this->getJson('/polycart/types')->assertOk();
+});
+
 it('registers the stats and search routes only while the JSON API is on', function (): void {
     $routes = function (bool $enabled): array {
         app('router')->setRoutes(new RouteCollection);

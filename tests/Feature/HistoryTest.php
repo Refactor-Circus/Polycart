@@ -11,6 +11,8 @@ it('serves the history route inside the JSON API', function (): void {
 });
 
 it('answers 404 from the history route while no audit log is installed', function (): void {
+    signInToApi();
+
     $this->getJson('/polycart/history')
         ->assertNotFound()
         ->assertJson(['message' => 'No audit log is installed. Install refactor-circus/keen to record history.']);

@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace RefactorCircus\Polycart;
 
+use RefactorCircus\Keystone\Authorization\Abilities;
 use RefactorCircus\Keystone\Packages\Package;
 use RefactorCircus\Keystone\Support\PackageServiceProvider;
 use RefactorCircus\Polycart\Domains\DomainServiceProvider;
 use RefactorCircus\Polycart\Mcp\PolycartServer;
+use RefactorCircus\Polycart\Support\Authorization\PolycartAbilities;
 
 class PolycartServiceProvider extends PackageServiceProvider
 {
@@ -42,6 +44,9 @@ class PolycartServiceProvider extends PackageServiceProvider
      */
     public function boot(): void
     {
+        // The abilities Polycart checks, for a role store to list and grant.
+        PolycartAbilities::define($this->app->make(Abilities::class));
+
         // The Cart policy is registered for the base model, so it covers
         // every type's subclass.
         $this->registerPolicies();

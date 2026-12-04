@@ -14,11 +14,11 @@ final class ShowCartStatsMcpRequest extends Request
 {
     protected function authorize(): bool
     {
-        return parent::authorize() && $this->allows('viewAny', CartModel::class);
+        return parent::authorize() && $this->allows('viewStats', CartModel::class);
     }
 
     protected function respond(array $validated): ResponseFactory
     {
-        return (new CartStatsResource(app(ShowCartStatsAction::class)->execute($this->actor())))->toStructuredResponse();
+        return (new CartStatsResource(app(ShowCartStatsAction::class)->execute($this->allows('viewAll', CartModel::class) ? null : $this->actor())))->toStructuredResponse();
     }
 }

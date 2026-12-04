@@ -28,7 +28,7 @@ Polycart is a Laravel package with two surfaces on top of its PHP API: a **JSON 
 
 - The [JSON API](#json-api) is described by a committed OpenAPI document, [`openapi.json`](openapi.json), and called from TypeScript through a generated client, `@refactor-circus/polycart-client` (see [OpenAPI and the TypeScript client](#openapi-and-the-typescript-client)).
 - The [MCP server](#mcp-server) offers the same operations as tools, and [Cortex](#cortex) agents can use them.
-- [Atrium v2](https://github.com/Refactor-Circus/Atrium), the suite's dashboard, is the optional UI. It is a separate package that loads Polycart's [Atrium module](#the-atrium-module), whose pages read and change carts through this JSON API and the client, so it needs `polycart.routes.enabled` on, behind your auth middleware (see [Enabling the API](#enabling-the-api)).
+- [Atrium v2](https://github.com/Refactor-Circus/Atrium), the suite's dashboard, is the optional UI. It is a separate package that loads Polycart's [Atrium module](#the-atrium-module), whose pages read and change carts through this JSON API and the client, so it needs `polycart.routes.enabled` on, behind your auth middleware (see [Enabling the API](#enabling-the-api)). This release's module needs Atrium 2.1 or later.
 
 ## Installation
 
@@ -52,6 +52,25 @@ To use other table names, set `polycart.tables` in the published config before m
 ```
 
 The `polycart` tag publishes the config and the migrations at once.
+
+### Authentication (Laravel Passport)
+
+Polycart requires [Laravel Passport](https://laravel.com/docs/passport), and its JSON API (`polycart.routes.middleware`) defaults to `['api', 'auth:api']` and its MCP route (`polycart.mcp.web.middleware`) to `['auth:api']`. Install Passport as its docs say:
+
+1. Run `php artisan passport:install` (the encryption keys and the OAuth tables).
+2. Give the `api` guard the `passport` driver in `config/auth.php`:
+
+   ```php
+   'guards' => [
+       'api' => ['driver' => 'passport', 'provider' => 'users'],
+   ],
+   ```
+
+3. Add `Laravel\Passport\HasApiTokens` (and the `Laravel\Passport\Contracts\OAuthenticatable` contract) to your user model.
+
+Atrium 2.1's page signs its calls in with Passport: it runs Passport's `CreateFreshApiToken`, so the module calls Polycart's API with the `laravel_token` cookie and the page's CSRF token, with nothing to configure. A script or another origin sends a Passport access token in the `Authorization` header.
+
+To keep another guard, override the middleware in the published config, for example `'middleware' => ['api', 'auth:sanctum']` under `routes` and `['auth:sanctum']` under `mcp.web`. Never leave either without a guard: they can read and change every cart.
 
 ## Defining types
 
@@ -348,14 +367,14 @@ Every cart operation is available over HTTP.
 
 ### Enabling the API
 
-The API is **off by default** (`polycart.routes.enabled` is `false`) because it can read and change every cart. While it is off, none of its routes is registered. Turn it on when your own front end, or Atrium v2, needs it, and always put it behind your auth middleware:
+The API is **off by default** (`polycart.routes.enabled` is `false`) because it can read and change every cart. While it is off, none of its routes is registered. Turn it on when your own front end, or Atrium v2, needs it. It runs behind your auth middleware, `polycart.routes.middleware`: Passport's `['api', 'auth:api']` by default (see [Authentication](#authentication-laravel-passport)). Keep the guard when you add to it:
 
 ```php
 // config/polycart.php
 'routes' => [
     'enabled' => true,
     'prefix' => 'polycart',
-    'middleware' => ['api', 'auth:sanctum', 'can:manage-carts'],
+    'middleware' => ['api', 'auth:api', 'can:manage-carts'],
 ],
 
 // The only models the API and MCP tools may name, by alias.
@@ -368,9 +387,27 @@ With `polycart.authorization` on (the default), every call acts as the authentic
 
 - Lists show only the carts that user can access.
 - New carts are owned by that user.
-- Every call goes through the Gate, using the policies in `polycart.policies`, which has an entry for every Polycart model. By default a cart's owner may do anything with it and everyone else gets what their role grants; lines and members follow their cart, and a cart's tree paths are visible to whoever sees the cart but never changed. Point a model at your own policy class to replace it.
+- Every call goes through the Gate, using the policies in `polycart.policies`, which has an entry for every Polycart model. By default a cart's owner may do anything with it and everyone else gets what their role grants, or what their [Polycart abilities](#permissions) grant; lines and members follow their cart, and a cart's tree paths are visible to whoever sees the cart but never changed. Point a model at your own policy class to replace it.
 
 Turn authorization off only for trusted server-to-server use.
+
+### Permissions
+
+A shopper needs no permission to start, list and manage their own carts, or to use what their role on a shared cart grants. Staff who look after other people's carts, the cart types and the dashboard widgets need Polycart's abilities, defined in Keystone's `Abilities` and asked through Keystone's `Permissions`. A cart ability counts when it is granted in the cart's scope (such as its team), a parent scope or everywhere; `polycart.carts.view` granted everywhere also makes lists, search and stats cover every cart.
+
+| Ability | Allows | Granted to |
+|---|---|---|
+| `polycart.carts.view` | Viewing other people's carts, their lines, members and tree; granted everywhere, listing, searching and counting every cart | `admin` |
+| `polycart.carts.update` | Editing other people's carts: renaming, changing, clearing and merging their lines | `admin` |
+| `polycart.carts.delete` | Deleting other people's carts | `admin` |
+| `polycart.carts.share` | Sharing other people's carts, changing their members and visibility | `admin` |
+| `polycart.carts.transition` | Moving other people's carts between statuses | `admin` |
+| `polycart.carts.convert` | Converting other people's carts to another type | `admin` |
+| `polycart.carts.manage` | The abilities a cart type adds (`approve`, `checkout`) on other people's carts | `admin` |
+| `polycart.cart-types.view` | Listing the cart types (`GET /types`, `list-cart-types`, the Atrium types screen) | `admin`, `member` |
+| `polycart.stats.view` | Reading the stats (`GET /stats`, `cart-stats`): the Atrium "Carts by type" and "Recent carts" widgets | `admin`, `member` |
+
+`admin` gets every ability: none reaches beyond carts. `member` gets only what the Atrium screens and widgets browse without reaching anyone else's carts. With refactor-circus/guardian, run `php artisan guardian:sync-permissions` to create them; new built-in roles get them by `grantTo`, existing roles need them granted by hand. Without a role store, Keystone asks the Gate, so define them there (`Gate::define('polycart.stats.view', fn ($user) => true)`, or a `Gate::before`). The [roles and permissions guide](docs/roles-and-permissions.md#polycart-abilities) maps each to the policy ability it widens.
 
 | Method | Path | Does |
 | --- | --- | --- |
@@ -439,7 +476,7 @@ A missing or empty `q`, a `q` longer than 191 characters, or a `per_page` out of
 
 ### Who sees what
 
-With `polycart.authorization` on, both endpoints answer `401` to a guest and `403` to a user whom the cart policy refuses `viewAny`. A signed-in user's counts, recent carts and search results hold only the carts that user can access.
+With `polycart.authorization` on, both endpoints answer `401` to a guest. Stats answer `403` without `polycart.stats.view`, search to a user whom the cart policy refuses `viewAny`. A signed-in user's counts, recent carts and search results hold only the carts that user can access, or every cart with `polycart.carts.view` granted everywhere.
 
 ## OpenAPI and the TypeScript client
 
@@ -450,7 +487,7 @@ The [`client/`](client) folder holds `@refactor-circus/polycart-client`, a typed
 ```json
 {
     "dependencies": {
-        "@refactor-circus/polycart-client": "github:refactor-circus/polycart#v2.0.0&path:/client"
+        "@refactor-circus/polycart-client": "github:refactor-circus/polycart#v2.1.0&path:/client"
     }
 }
 ```
@@ -487,7 +524,7 @@ Polycart ships its front end for [Atrium v2](https://github.com/Refactor-Circus/
 - `composer.json` declares the module under `extra.atrium` (key `polycart`, integration manifest `dist/atrium/integration.json`, script `dist/atrium/atrium.js`, stylesheet `dist/atrium/atrium.css`). When Atrium is installed, it discovers the module and injects the script into its page while the Polycart integration is active; without Atrium nothing reads it.
 - `atrium/src/integration.json` is the module's integration manifest: what Polycart adds to Atrium's shell, as static JSON with no PHP. It declares the Pennant feature the integration needs, the *Carts* and *Cart types* navigation items, the two dashboard widgets, the carts search source and the carts, cart and cart types screens. The build validates it against Atrium's schema and writes it to `dist/atrium/integration.json`, which `extra.atrium.integration` points at; Atrium reads it there when it registers the integration. To change what Polycart declares, edit `atrium/src/integration.json` and rebuild (below).
 - `dist/atrium/` holds the built module and is committed, so hosts never run Node. Its sources, in `atrium/` (Vue, typed by `client/src/schema.d.ts`), are left out of the Composer dist.
-- The module calls the JSON API, so it needs `polycart.routes.enabled` on, behind your auth middleware.
+- The module calls the JSON API, so it needs `polycart.routes.enabled` on, behind your auth middleware. It is built against the Atrium 2.1 SDK (Atrium's shared API `2.0`, recorded in `dist/atrium/build.json`), so it needs Atrium 2.1 or later: Atrium 2.0 refuses it. Under Atrium 2.1 it reaches the API with Passport's `laravel_token` cookie, which the default `auth:api` guard accepts.
 - The module's components compose Nuxt UI (Atrium's `@refactor-circus/atrium/ui`) and the SDK's `Atrium*` components, with no raw buttons, fields, tables or links; `atrium/test/nuxt-ui-guard.test.ts` enforces it.
 
 To rebuild it after changing `atrium/` (the manifest included) or the client, with pnpm 10 and Node 20 or later:
@@ -514,7 +551,7 @@ The same operations are available as MCP tools, so an agent can manage carts:
 
 ```php
 'mcp' => [
-    'web' => ['enabled' => true, 'route' => 'mcp/polycart', 'middleware' => ['auth:sanctum']],
+    'web' => ['enabled' => true, 'route' => 'mcp/polycart', 'middleware' => ['auth:api']],
     'local' => ['enabled' => true, 'handle' => 'polycart'],
 ],
 ```
