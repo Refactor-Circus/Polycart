@@ -76,6 +76,8 @@ it('serves a cart\'s history from the history endpoint and tool', function (): v
 
     $query = ['subject_type' => $cart->getMorphClass(), 'subject_id' => $cart->id];
 
+    signInToApi();
+
     $this->getJson('/polycart/history?'.http_build_query($query))
         ->assertOk()
         ->assertJsonFragment(['action' => 'line.added']);
@@ -111,6 +113,8 @@ it('keeps Polycart out of the audit log while polycart.audit.enabled is off', fu
 
     expect(AuditEntryModel::query()->where('source', 'polycart')->count())->toBe(0)
         ->and((new PolycartServer(new FakeTransporter))->createContext()->tools()->contains(fn (mixed $tool): bool => $tool instanceof ListPolycartHistoryTool))->toBeFalse();
+
+    signInToApi();
 
     $this->getJson('/polycart/history')->assertNotFound();
 });

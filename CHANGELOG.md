@@ -1,6 +1,32 @@
 # Release Notes
 
-## [Unreleased](https://github.com/Refactor-Circus/Polycart/compare/v2.0.0...main)
+## [Unreleased](https://github.com/Refactor-Circus/Polycart/compare/v2.1.0...main)
+
+## [v2.1.0](https://github.com/Refactor-Circus/Polycart/compare/v2.0.0...v2.1.0) - Unreleased
+
+Atrium 2.1 rebuilds its front end on Nuxt 4, moves its shared module API to `2.0` and signs its API in through Laravel Passport. This release rebuilds Polycart's Atrium module against the Atrium 2.1 SDK and puts Polycart's JSON API and MCP route behind Passport's `auth:api` guard by default, so Atrium 2.1's page reaches them with the same cookie it uses for its own API.
+
+### Breaking
+
+- **The Atrium module needs Atrium 2.1.** It is built against the Atrium 2.1 SDK, and `dist/atrium/build.json` records `shared_api` `2.0`: Atrium 2.0 (shared API `1.x`) refuses to load it. The module's code is unchanged.
+- **The JSON API and the MCP route need Passport's `auth:api`.** `polycart.routes.middleware` changes from `['api']` to `['api', 'auth:api']`, and `polycart.mcp.web.middleware` from `[]` to `['auth:api']`. A caller signed in only to the session gets 401.
+- **Polycart requires `laravel/passport` (`^13.12`).**
+- `refactor-circus/keystone` is required at `^2.1`, and the dev dependencies `refactor-circus/cortex` and `refactor-circus/keen` at `^2.1`.
+
+### Upgrading from v2.0
+
+1. `composer require refactor-circus/polycart:^2.1` (it brings `laravel/passport`).
+2. Install Passport: `php artisan passport:install`, give the `api` guard the `passport` driver in `config/auth.php` (`'api' => ['driver' => 'passport', 'provider' => 'users']`) and add `HasApiTokens` (and the `OAuthenticatable` contract) to your user model.
+3. A published `config/polycart.php` keeps its v2.0 middleware: set `routes.middleware` to `['api', 'auth:api']` (keeping any extras, e.g. `['api', 'auth:api', 'can:manage-carts']`) and `mcp.web.middleware` to `['auth:api']`, or republish with `php artisan vendor:publish --tag=polycart-config --force`. To keep another guard, set it there instead (`['api', 'auth:sanctum']`).
+4. Upgrade Atrium to 2.1 at the same time if you use Polycart's Atrium module.
+5. Tests that call the API after `actingAs($user, 'web')` sign in to the `api` guard instead: `Passport::actingAs($user)` or `actingAs($user, 'api')`.
+
+### Changed
+
+- The Atrium module's SDK pin moves to the Atrium 2.1 commit (`71c347dd9be4c39da38fa43f0fdec7f84e96ea76`), with a new lockfile and build.
+- `openapi.json` and the TypeScript client `@refactor-circus/polycart-client` are versioned `2.1.0`; install the client from the `v2.1.0` tag. No route, request or resource changed.
+- The config banners, README ("Authentication (Laravel Passport)") and the Boost skill describe the Passport default and how to keep another guard.
+- The Composer branch alias is `2.1.x-dev`.
 
 ## [v2.0.0](https://github.com/Refactor-Circus/Polycart/compare/v0.1.0...v2.0.0) - 2026-11-28
 

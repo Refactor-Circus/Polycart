@@ -123,6 +123,8 @@ it('runs the pipeline for lines added over the API and MCP', function (): void {
 
     $line = ['purchasable_type' => 'product', 'purchasable_id' => (string) $product->id, 'quantity' => 2];
 
+    signInToApi();
+
     $this->postJson("/polycart/carts/{$cart->id}/lines", ['lines' => [$line]])
         ->assertUnprocessable()
         ->assertExactJson(['message' => 'Line 0: Only 1 left.', 'reason' => 'out_of_stock', 'line' => 0]);

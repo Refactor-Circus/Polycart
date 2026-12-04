@@ -99,7 +99,7 @@ class WorkbenchServiceProvider extends ServiceProvider
             'auth.providers.users.model' => User::class,
             'polycart.routes.enabled' => true,
             // Workbench only: run the API on the 'web' group so SignInWorkbenchUser signs the
-            // demo user in (D-016). Hosts keep the package default ['api'] plus their own guard.
+            // demo user in (D-016). Hosts keep the package default ['api', 'auth:api'] (Passport).
             'polycart.routes.middleware' => ['web'],
             'polycart.types' => [
                 'cart' => ShopCart::class,
@@ -114,7 +114,7 @@ class WorkbenchServiceProvider extends ServiceProvider
             // The OpenAPI document. Every value is fixed so the export is the
             // same on every machine and every run.
             'scramble.api_path' => 'polycart',
-            'scramble.info.version' => '2.0.0',
+            'scramble.info.version' => '2.1.0',
             'scramble.info.description' => 'The JSON API of Polycart: typed carts, their lines, sharing, stats and search.',
             'scramble.ui.title' => 'Polycart',
             // Always generate: a cached document could be stale.

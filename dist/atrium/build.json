@@ -1,6 +1,6 @@
 {
   "key": "polycart",
-  "shared_api": "1.0",
+  "shared_api": "2.0",
   "root": "../../atrium",
   "inputs": [
     "src",
@@ -9,5 +9,5 @@
     "vite.config.ts",
     "pnpm-lock.yaml"
   ],
-  "hash": "5b24537dc4137610b4f9c4cb011fd2bc772dfdf0aeb09c7f36bf52151bc84210"
+  "hash": "8806ba70ae1cb2769ad1f4f8298471c8661e8d0de84a146b129cf4b63faf5c91"
 }

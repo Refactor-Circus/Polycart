@@ -48,14 +48,14 @@ type Cart = components['schemas']['CartResource'];
 ## Installing
 
 The client is not published to npm. Pin it as a git dependency on the Polycart
-release tag the host runs (`v2.0.0`). It lives in the `client/` folder, and npm
+release tag the host runs (`v2.1.0`). It lives in the `client/` folder, and npm
 cannot install a subfolder of a git repository, so use a package manager that
 can, such as pnpm:
 
 ```json
 {
   "dependencies": {
-    "@refactor-circus/polycart-client": "github:refactor-circus/polycart#v2.0.0&path:/client"
+    "@refactor-circus/polycart-client": "github:refactor-circus/polycart#v2.1.0&path:/client"
   }
 }
 ```

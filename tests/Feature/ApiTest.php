@@ -7,6 +7,10 @@ use RefactorCircus\Polycart\Facades\Polycart;
 use RefactorCircus\Polycart\Tests\Fixtures\Models\Service;
 use Workbench\Database\Factories\UserFactory;
 
+beforeEach(function (): void {
+    signInToApi();
+});
+
 it('lists the registered types with what each allows', function (): void {
     $this->getJson('/polycart/types')
         ->assertOk()
