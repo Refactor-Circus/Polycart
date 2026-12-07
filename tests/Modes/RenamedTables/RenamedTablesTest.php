@@ -14,7 +14,7 @@ use RefactorCircus\Polycart\Support\Tables;
 // The whole run here migrates with every table renamed through `polycart.tables`.
 
 beforeEach(function (): void {
-    config()->set('polycart.authorization', true);
+    config()->set('polycart.authorization.enabled', true);
 
     $this->acme = organization();
     $this->sales = team($this->acme, 'Sales');

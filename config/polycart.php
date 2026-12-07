@@ -89,42 +89,6 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Authorization
-    |--------------------------------------------------------------------------
-    |
-    | When on, the JSON API and MCP tools act as the authenticated user: they
-    | list only the carts that user can access, make them the owner of carts
-    | they start, and check every change against the role the cart's type
-    | gives them. Turn it off only for trusted server-to-server use.
-    |
-    */
-
-    'authorization' => true,
-
-    /*
-    |--------------------------------------------------------------------------
-    | Policies
-    |--------------------------------------------------------------------------
-    |
-    | The policy the Gate uses for each model. The JSON API and MCP tools
-    | check every call against these. By default a cart's owner may do
-    | anything, everyone else gets what their role grants, lines and members
-    | follow their cart, and a cart's tree paths can be seen by whoever sees
-    | the cart but never changed. Every model has an entry: point one at your
-    | own class to replace its policy; the CartModel entry covers every cart
-    | type's subclass.
-    |
-    */
-
-    'policies' => [
-        CartModel::class => CartPolicy::class,
-        CartLineModel::class => CartLinePolicy::class,
-        CartMemberModel::class => CartMemberPolicy::class,
-        CartPathModel::class => CartPathPolicy::class,
-    ],
-
-    /*
-    |--------------------------------------------------------------------------
     | Tables
     |--------------------------------------------------------------------------
     |
@@ -152,25 +116,29 @@ return [
     |
     | Every cart operation over HTTP, including the cart stats and search
     | endpoints. The package's openapi.json and its TypeScript client
-    | (@refactor-circus/polycart-client) describe these routes. It is off by
-    | default because it can read and change every cart. A front end built
-    | on the API, such as an admin UI, needs it on.
+    | (@refactor-circus/polycart-client) describe these routes, and a front
+    | end built on the API, such as an admin UI, calls them.
     |
-    | middleware: The auth middleware every route runs behind. By default
+    | enabled:    On by default (POLYCART_ROUTES_ENABLED). Set it to false to
+    |             register no route at all.
+    | prefix:     The URL prefix every route sits under.
+    | middleware: The middleware every route runs behind. By default
     |             ['api', 'auth:api']: callers sign in through Laravel
     |             Passport (run `php artisan passport:install`, give the
     |             `api` guard the `passport` driver in config/auth.php and
     |             add HasApiTokens to your user model). A page that runs
     |             Passport's CreateFreshApiToken signs its browser calls in
     |             with the `laravel_token` cookie; other callers send a
-    |             Passport access token. To keep another guard, replace the
-    |             list, e.g. ['api', 'auth:sanctum']. Never leave it without
-    |             a guard.
+    |             Passport access token. To keep another guard, replace it,
+    |             e.g. ['api', 'auth:sanctum']. Always keep an authentication
+    |             middleware: what a signed-in caller may then do is decided
+    |             by the policies and the polycart.* permissions (see
+    |             Authorization below).
     |
     */
 
     'routes' => [
-        'enabled' => false,
+        'enabled' => filter_var(env('POLYCART_ROUTES_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
         'prefix' => 'polycart',
         'middleware' => ['api', 'auth:api'],
     ],
@@ -180,45 +148,78 @@ return [
     | MCP Server
     |--------------------------------------------------------------------------
     |
-    | The same operations as the JSON API, as MCP tools for agents. Expose it
+    | The same operations as the JSON API, as MCP tools for agents, served
     | over HTTP, locally over stdio, or both.
     |
-    | web.middleware: ['auth:api'] by default, Passport's guard, as for the
-    |                 JSON API. Replace it to keep another guard, e.g.
-    |                 ['auth:sanctum']. Never leave it without a guard.
+    | web.enabled:     On by default (POLYCART_MCP_WEB_ENABLED): the server
+    |                  answers at web.route.
+    | web.middleware:  ['api', 'auth:api'] by default, Passport's guard, as for
+    |                  the JSON API. Replace it to keep another guard, e.g.
+    |                  ['api', 'auth:sanctum']. Always keep an authentication
+    |                  middleware.
+    | local.enabled:   On only when APP_ENV is `local`
+    |                  (POLYCART_MCP_LOCAL_ENABLED): run it with
+    |                  `php artisan mcp:start polycart`. It runs as no user,
+    |                  so keep it to local development.
     |
     */
 
     'mcp' => [
         'web' => [
-            'enabled' => false,
+            'enabled' => filter_var(env('POLYCART_MCP_WEB_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
             'route' => 'mcp/polycart',
-            'middleware' => ['auth:api'],
+            'middleware' => ['api', 'auth:api'],
         ],
         'local' => [
-            'enabled' => false,
+            'enabled' => filter_var(env('POLYCART_MCP_LOCAL_ENABLED', env('APP_ENV') === 'local'), FILTER_VALIDATE_BOOLEAN),
             'handle' => 'polycart',
         ],
     ],
 
     /*
     |--------------------------------------------------------------------------
-    | Cortex
+    | Authorization
     |--------------------------------------------------------------------------
     |
-    | When refactor-circus/cortex is installed, the MCP server is registered with it, so
-    | its instructions can be overridden, and the tools join its registry,
-    | so Cortex agents can manage carts. Set `tools` to a list of tool names,
-    | such as ['list-carts', 'show-cart'], to offer only some of them. The
-    | tools are grouped in Cortex under `tags`.
+    | Whether the JSON API, the MCP tools and the UI built on them check
+    | Polycart's policies and permissions (polycart.carts.*,
+    | polycart.cart-types.view, polycart.stats.view).
+    |
+    | enabled: On by default (POLYCART_AUTHORIZATION_ENABLED). Every call
+    |          acts as the signed-in user: it lists only the carts that user
+    |          can access, makes them the owner of carts they start, and is
+    |          checked against the policies below. Off, every signed-in
+    |          caller may do everything to every cart; the route middleware
+    |          still requires a sign-in. Turn it off only for trusted
+    |          server-to-server use.
     |
     */
 
-    'cortex' => [
-        'enabled' => true,
-        'server' => 'polycart',
-        'tools' => null,
-        'tags' => ['polycart'],
+    'authorization' => [
+        'enabled' => filter_var(env('POLYCART_AUTHORIZATION_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Policies
+    |--------------------------------------------------------------------------
+    |
+    | The policy the Gate uses for each model. The JSON API and MCP tools
+    | check every call against these while authorization is on. By default a
+    | cart's owner may do anything, everyone else gets what their role or
+    | their polycart.carts.* permissions grant, lines and members follow
+    | their cart, and a cart's tree paths can be seen by whoever sees the
+    | cart but never changed. Every model has an entry: point one at your
+    | own class to replace its policy; the CartModel entry covers every cart
+    | type's subclass.
+    |
+    */
+
+    'policies' => [
+        CartModel::class => CartPolicy::class,
+        CartLineModel::class => CartLinePolicy::class,
+        CartMemberModel::class => CartMemberPolicy::class,
+        CartPathModel::class => CartPathPolicy::class,
     ],
 
     /*
@@ -231,14 +232,39 @@ return [
     | the history through its `GET /polycart/history` route and its history
     | MCP tool. Without Keen neither exists.
     |
-    | enabled: Set to false to keep Polycart out of the audit log even while
-    |          Keen is installed: Keen records nothing of Polycart's, and
-    |          Polycart offers no history.
+    | enabled: On by default (POLYCART_AUDIT_ENABLED). Set it to false to
+    |          keep Polycart out of the audit log even while Keen is
+    |          installed: Keen records nothing of Polycart's, and Polycart
+    |          offers no history.
     |
     */
 
     'audit' => [
-        'enabled' => true,
+        'enabled' => filter_var(env('POLYCART_AUDIT_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Cortex
+    |--------------------------------------------------------------------------
+    |
+    | When refactor-circus/cortex is installed, the MCP server is registered
+    | with it, so its instructions can be overridden, and the tools join its
+    | registry, so Cortex agents can manage carts.
+    |
+    | enabled: On by default (POLYCART_CORTEX_ENABLED); it does nothing
+    |          without Cortex installed.
+    | tools:   null offers every tool; a list of tool names, such as
+    |          ['list-carts', 'show-cart'], offers only those.
+    | tags:    The tags the tools are grouped under in Cortex.
+    |
+    */
+
+    'cortex' => [
+        'enabled' => filter_var(env('POLYCART_CORTEX_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+        'server' => 'polycart',
+        'tools' => null,
+        'tags' => ['polycart'],
     ],
 
 ];

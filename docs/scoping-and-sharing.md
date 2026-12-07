@@ -268,7 +268,7 @@ $cart->sharesScopeWith($otherCart);
 
 ## Over the JSON API and MCP
 
-With `polycart.authorization` on, which is the default, every call acts as the authenticated user:
+With `polycart.authorization.enabled` on, which is the default, every call acts as the authenticated user:
 
 - **Unauthenticated calls** are refused: `401` over HTTP, `Unauthorized.` over MCP.
 - **Listing** returns only carts the user can access, and so do search (`GET /search`) and stats (`GET /stats`, `cart-stats`): the counts by type and the recent carts cover only those carts.
@@ -284,7 +284,7 @@ With `polycart.authorization` on, which is the default, every call acts as the a
 
 `member_type` is an alias from `polycart.owners` (a person) or `polycart.scopes` (a team or organization). Carts can be created with `scope_type` and `scope_id`, and listed with those two filters to get everything under a scope. Cart responses include `scope_type`, `scope_id`, `boundary_type`, `boundary_id`, `visibility`, and, on `show`, `members`.
 
-Turn `polycart.authorization` off only for trusted server-to-server callers. Route middleware is then the only check, and callers may name any owner from `polycart.owners`.
+Turn `polycart.authorization.enabled` off only for trusted server-to-server callers. Route middleware is then the only check, and callers may name any owner from `polycart.owners`.
 
 ## Events and exceptions
 

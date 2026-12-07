@@ -267,7 +267,7 @@ Content-Type: application/json
 
 The MCP tool is `add-lines`, with the same `lines` array. A refusal reads `Line 0: Only 1 left. (reason: out_of_stock)`.
 
-Both need the `update` ability on the cart when `polycart.authorization` is on. Purchasables are named by aliases from `polycart.purchasables`.
+Both need the `update` ability on the cart when `polycart.authorization.enabled` is on. Purchasables are named by aliases from `polycart.purchasables`.
 
 ## Transactions, events and history
 

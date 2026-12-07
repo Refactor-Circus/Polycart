@@ -66,11 +66,13 @@ it('documents the API, the MCP tools, the OpenAPI document and the client in the
     'Atrium v2',
 ]);
 
-it('says in the README that the API is off by default and needs auth middleware', function (): void {
+it('says in the README that the API is on by default behind auth middleware and the authorization switch', function (): void {
     $readme = docsContents('README.md');
 
     expect($readme)
-        ->toContain('**off by default**')
+        ->toContain('**on by default**')
+        ->toContain('polycart.authorization.enabled')
+        ->toContain('POLYCART_MCP_LOCAL_ENABLED')
         ->toContain('auth middleware')
         ->toContain('"by_type"')
         ->toContain('"recent"');

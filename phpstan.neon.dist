@@ -5,4 +5,7 @@ parameters:
         - config
         - database
         - workbench/app
+    # The package's own config, where env() belongs (POLYCART_ROUTES_ENABLED, ...).
+    configDirectories:
+        - %currentWorkingDirectory%/config
     tmpDir: build/phpstan

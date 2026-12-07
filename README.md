@@ -28,7 +28,7 @@ Polycart is a Laravel package with two surfaces on top of its PHP API: a **JSON 
 
 - The [JSON API](#json-api) is described by a committed OpenAPI document, [`openapi.json`](openapi.json), and called from TypeScript through a generated client, `@refactor-circus/polycart-client` (see [OpenAPI and the TypeScript client](#openapi-and-the-typescript-client)).
 - The [MCP server](#mcp-server) offers the same operations as tools, and [Cortex](#cortex) agents can use them.
-- [Atrium v2](https://github.com/Refactor-Circus/Atrium), the suite's dashboard, is the optional UI. It is a separate package that loads Polycart's [Atrium module](#the-atrium-module), whose pages read and change carts through this JSON API and the client, so it needs `polycart.routes.enabled` on, behind your auth middleware (see [Enabling the API](#enabling-the-api)). This release's module needs Atrium 2.1 or later.
+- [Atrium v2](https://github.com/Refactor-Circus/Atrium), the suite's dashboard, is the optional UI. It is a separate package that loads Polycart's [Atrium module](#the-atrium-module), whose pages read and change carts through this JSON API and the client, so it needs `polycart.routes.enabled` on (the default), behind your auth middleware (see [Enabling the API](#enabling-the-api)). This release's module needs Atrium 2.1 or later.
 
 ## Installation
 
@@ -55,7 +55,7 @@ The `polycart` tag publishes the config and the migrations at once.
 
 ### Authentication (Laravel Passport)
 
-Polycart requires [Laravel Passport](https://laravel.com/docs/passport), and its JSON API (`polycart.routes.middleware`) defaults to `['api', 'auth:api']` and its MCP route (`polycart.mcp.web.middleware`) to `['auth:api']`. Install Passport as its docs say:
+Polycart requires [Laravel Passport](https://laravel.com/docs/passport), and its JSON API (`polycart.routes.middleware`) defaults to `['api', 'auth:api']` and its MCP route (`polycart.mcp.web.middleware`) to the same. Install Passport as its docs say:
 
 1. Run `php artisan passport:install` (the encryption keys and the OAuth tables).
 2. Give the `api` guard the `passport` driver in `config/auth.php`:
@@ -70,7 +70,7 @@ Polycart requires [Laravel Passport](https://laravel.com/docs/passport), and its
 
 Atrium 2.1's page signs its calls in with Passport: it runs Passport's `CreateFreshApiToken`, so the module calls Polycart's API with the `laravel_token` cookie and the page's CSRF token, with nothing to configure. A script or another origin sends a Passport access token in the `Authorization` header.
 
-To keep another guard, override the middleware in the published config, for example `'middleware' => ['api', 'auth:sanctum']` under `routes` and `['auth:sanctum']` under `mcp.web`. Never leave either without a guard: they can read and change every cart.
+To keep another guard, override the middleware in the published config, for example `'middleware' => ['api', 'auth:sanctum']` under `routes` and under `mcp.web`. Always keep an authentication middleware on both: it decides who is signed in, and Polycart's [policies and permissions](#permissions) decide what each signed-in caller may do.
 
 ## Defining types
 
@@ -367,12 +367,12 @@ Every cart operation is available over HTTP.
 
 ### Enabling the API
 
-The API is **off by default** (`polycart.routes.enabled` is `false`) because it can read and change every cart. While it is off, none of its routes is registered. Turn it on when your own front end, or Atrium v2, needs it. It runs behind your auth middleware, `polycart.routes.middleware`: Passport's `['api', 'auth:api']` by default (see [Authentication](#authentication-laravel-passport)). Keep the guard when you add to it:
+The API is **on by default** (`polycart.routes.enabled`, env `POLYCART_ROUTES_ENABLED`), and so is the web MCP server (`polycart.mcp.web.enabled`, env `POLYCART_MCP_WEB_ENABLED`). Both run behind your auth middleware: Passport's `['api', 'auth:api']` by default (see [Authentication](#authentication-laravel-passport)). Every signed-in caller is then checked against Polycart's policies and its `polycart.*` [permissions](#permissions). Set `polycart.routes.enabled` to `false` to register none of its routes. Keep the guard when you add to the middleware:
 
 ```php
 // config/polycart.php
 'routes' => [
-    'enabled' => true,
+    'enabled' => filter_var(env('POLYCART_ROUTES_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
     'prefix' => 'polycart',
     'middleware' => ['api', 'auth:api', 'can:manage-carts'],
 ],
@@ -383,13 +383,15 @@ The API is **off by default** (`polycart.routes.enabled` is `false`) because it 
 'purchasables' => ['product' => App\Models\Product::class],
 ```
 
-With `polycart.authorization` on (the default), every call acts as the authenticated user:
+### Authorization
+
+`polycart.authorization.enabled` (env `POLYCART_AUTHORIZATION_ENABLED`) is on by default. While it is on, every call to the API, the MCP tools and the UI built on them acts as the authenticated user:
 
 - Lists show only the carts that user can access.
 - New carts are owned by that user.
 - Every call goes through the Gate, using the policies in `polycart.policies`, which has an entry for every Polycart model. By default a cart's owner may do anything with it and everyone else gets what their role grants, or what their [Polycart abilities](#permissions) grant; lines and members follow their cart, and a cart's tree paths are visible to whoever sees the cart but never changed. Point a model at your own policy class to replace it.
 
-Turn authorization off only for trusted server-to-server use.
+Turned off, every signed-in caller may do everything to every cart: the route middleware still requires a sign-in, but no policy or permission is checked. Turn it off only for trusted server-to-server use. A config published from v2.0 with a plain `'authorization' => true` (or `false`) is still read.
 
 ### Permissions
 
@@ -476,7 +478,7 @@ A missing or empty `q`, a `q` longer than 191 characters, or a `per_page` out of
 
 ### Who sees what
 
-With `polycart.authorization` on, both endpoints answer `401` to a guest. Stats answer `403` without `polycart.stats.view`, search to a user whom the cart policy refuses `viewAny`. A signed-in user's counts, recent carts and search results hold only the carts that user can access, or every cart with `polycart.carts.view` granted everywhere.
+With `polycart.authorization.enabled` on, both endpoints answer `401` to a guest. Stats answer `403` without `polycart.stats.view`, search to a user whom the cart policy refuses `viewAny`. A signed-in user's counts, recent carts and search results hold only the carts that user can access, or every cart with `polycart.carts.view` granted everywhere.
 
 ## OpenAPI and the TypeScript client
 
@@ -551,10 +553,12 @@ The same operations are available as MCP tools, so an agent can manage carts:
 
 ```php
 'mcp' => [
-    'web' => ['enabled' => true, 'route' => 'mcp/polycart', 'middleware' => ['auth:api']],
-    'local' => ['enabled' => true, 'handle' => 'polycart'],
+    'web' => ['enabled' => true, 'route' => 'mcp/polycart', 'middleware' => ['api', 'auth:api']],
+    'local' => ['enabled' => env('APP_ENV') === 'local', 'handle' => 'polycart'],
 ],
 ```
+
+The web server is on by default at `/mcp/polycart` (`POLYCART_MCP_WEB_ENABLED`), behind the same Passport guard as the JSON API; keep an authentication middleware there. The local server (`php artisan mcp:start polycart`) is on only while `APP_ENV` is `local` (`POLYCART_MCP_LOCAL_ENABLED`): it runs as no user, so keep it to local development. Tools check the same policies and permissions as the API while `polycart.authorization.enabled` is on.
 
 Each tool answers with structured content shaped like the JSON API's response: a cart, line or member under `data`, and a list under `data` with its page under `meta` (`list-carts` pages by cursor: pass `meta.next_cursor` back as `cursor`). Every tool declares an output schema for it.
 

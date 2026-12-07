@@ -22,7 +22,7 @@ use RefactorCircus\Polycart\Tests\Fixtures\Policies\KeepLinesPolicy;
 use RefactorCircus\Polycart\Tests\Fixtures\Policies\ReadOnlyCartPolicy;
 
 beforeEach(function (): void {
-    config()->set('polycart.authorization', true);
+    config()->set('polycart.authorization.enabled', true);
 
     $this->sales = team(organization(), 'Sales');
     $this->ann = person($this->sales);

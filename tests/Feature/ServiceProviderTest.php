@@ -2,12 +2,16 @@
 
 declare(strict_types=1);
 
+use Illuminate\Http\Request;
 use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Mcp\Facades\Mcp;
+use Laravel\Mcp\Server\Registrar;
 use RefactorCircus\Keystone\Auth\Authorizer;
 use RefactorCircus\Keystone\Packages\PackageRegistry;
+use RefactorCircus\Keystone\Testing\ConfigShape;
 use RefactorCircus\Polycart\Domains\Cart\CartServiceProvider;
 use RefactorCircus\Polycart\Domains\CartLine\Contracts\PriceResolver;
 use RefactorCircus\Polycart\Domains\CartLine\Services\PurchasablePriceResolver;
@@ -18,6 +22,59 @@ use RefactorCircus\Polycart\PolycartServiceProvider;
 function packagePath(string $path): string
 {
     return dirname(__DIR__, 2).'/'.$path;
+}
+
+/**
+ * A fresh MCP registrar holding what Polycart registers with the shipped MCP
+ * config as it reads under the given APP_ENV.
+ */
+function polycartMcpUnder(string $environment): Registrar
+{
+    /** @var array{mcp: array<string, mixed>} $config */
+    $config = polycartConfigUnder($environment);
+
+    config()->set('polycart.mcp', $config['mcp']);
+
+    app()->instance(Registrar::class, $registrar = new Registrar);
+    Mcp::clearResolvedInstance(Registrar::class);
+
+    (fn () => $this->registerMcpServer())->call(new PolycartServiceProvider(app()));
+
+    return $registrar;
+}
+
+/**
+ * The shipped config as it reads under the given APP_ENV.
+ *
+ * @return array<string, mixed>
+ */
+function polycartConfigUnder(string $environment): array
+{
+    $previous = [$_SERVER['APP_ENV'] ?? null, $_ENV['APP_ENV'] ?? null, getenv('APP_ENV')];
+
+    $_SERVER['APP_ENV'] = $_ENV['APP_ENV'] = $environment;
+    putenv('APP_ENV='.$environment);
+
+    try {
+        /** @var array<string, mixed> */
+        return require packagePath('config/polycart.php');
+    } finally {
+        [$server, $env, $putenv] = $previous;
+
+        if ($server === null) {
+            unset($_SERVER['APP_ENV']);
+        } else {
+            $_SERVER['APP_ENV'] = $server;
+        }
+
+        if ($env === null) {
+            unset($_ENV['APP_ENV']);
+        } else {
+            $_ENV['APP_ENV'] = $env;
+        }
+
+        putenv($putenv === false ? 'APP_ENV' : 'APP_ENV='.$putenv);
+    }
 }
 
 it('resolves the entry point as a singleton', function (): void {
@@ -94,14 +151,34 @@ it('ships a config with no dashboard sections', function (): void {
         ->and(stripos($contents, 'dashboard'))->toBeFalse();
 });
 
-it('keeps the JSON API off by default, and says what describes it and how to expose it', function (): void {
+it('follows the suite config pattern', function (): void {
+    ConfigShape::assertFollowsSuitePattern('polycart', packagePath('config/polycart.php'));
+});
+
+it('turns the JSON API and the web MCP route on by default, and says what describes them and how to guard them', function (): void {
     $contents = (string) file_get_contents(packagePath('config/polycart.php'));
 
-    /** @var array{routes: array{enabled: bool}} $config */
+    /** @var array{routes: array{enabled: bool}, mcp: array{web: array{enabled: bool}}, authorization: array{enabled: bool}} $config */
     $config = require packagePath('config/polycart.php');
 
-    expect($config['routes']['enabled'])->toBeFalse()
-        ->and($contents)->toContain('openapi.json', 'client', 'auth middleware');
+    expect($config['routes']['enabled'])->toBeTrue()
+        ->and($config['mcp']['web']['enabled'])->toBeTrue()
+        ->and($config['authorization']['enabled'])->toBeTrue()
+        ->and($contents)->toContain('openapi.json', 'client', 'auth:api', 'polycart.carts.*', 'every signed-in')
+        ->and($contents)->not->toContain('can read and change every cart');
+});
+
+it('registers the JSON API and the web MCP server by default, and no local MCP server outside local development', function (): void {
+    $mcp = polycartMcpUnder('production');
+
+    expect(Route::has('polycart.carts.index'))->toBeTrue()
+        ->and($mcp->getWebServer('mcp/polycart'))->not->toBeNull()
+        ->and($mcp->getLocalServer('polycart'))->toBeNull()
+        ->and(app('router')->getRoutes()->match(Request::create('/mcp/polycart', 'POST'))->gatherMiddleware())->toContain('auth:api');
+});
+
+it('registers the local MCP server when APP_ENV is local', function (): void {
+    expect(polycartMcpUnder('local')->getLocalServer('polycart'))->not->toBeNull();
 });
 
 it('puts the JSON API and the MCP route behind Passport\'s auth:api guard by default', function (): void {
@@ -109,7 +186,7 @@ it('puts the JSON API and the MCP route behind Passport\'s auth:api guard by def
     $config = require packagePath('config/polycart.php');
 
     expect($config['routes']['middleware'])->toBe(['api', 'auth:api'])
-        ->and($config['mcp']['web']['middleware'])->toBe(['auth:api'])
+        ->and($config['mcp']['web']['middleware'])->toBe(['api', 'auth:api'])
         ->and(app('router')->getRoutes()->getByName('polycart.carts.index')?->gatherMiddleware())->toContain('api', 'auth:api');
 
     $this->getJson('/polycart/types')->assertUnauthorized();
@@ -117,6 +194,16 @@ it('puts the JSON API and the MCP route behind Passport\'s auth:api guard by def
     signInToApi();
 
     $this->getJson('/polycart/types')->assertOk();
+});
+
+it('still reads a published v2.0 config whose authorization is a plain bool', function (): void {
+    $package = app(PackageRegistry::class)->get('polycart');
+
+    config()->set('polycart.authorization', false);
+    expect($package->authorizes())->toBeFalse();
+
+    config()->set('polycart.authorization', true);
+    expect($package->authorizes())->toBeTrue();
 });
 
 it('registers the stats and search routes only while the JSON API is on', function (): void {

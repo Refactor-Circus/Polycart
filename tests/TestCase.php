@@ -83,9 +83,8 @@ abstract class TestCase extends Orchestra
         $app['config']->set('passport.private_key', $keys['private']);
         $app['config']->set('passport.public_key', $keys['public']);
         $app['config']->set('database.default', 'testing');
-        $app['config']->set('polycart.routes.enabled', true);
         // Surface tests cover behaviour; AccessTest turns authorization on.
-        $app['config']->set('polycart.authorization', false);
+        $app['config']->set('polycart.authorization', ['enabled' => false]);
         $app['config']->set('polycart.owners', ['user' => User::class, 'person' => Person::class]);
         $app['config']->set('polycart.scopes', ['team' => Team::class, 'organization' => Organization::class]);
         $app['config']->set('polycart.purchasables', ['product' => Product::class]);

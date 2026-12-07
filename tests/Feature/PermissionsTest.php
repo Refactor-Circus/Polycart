@@ -17,7 +17,7 @@ use RefactorCircus\Polycart\Facades\Polycart;
 use RefactorCircus\Polycart\Support\Authorization\PolycartAbilities;
 
 beforeEach(function (): void {
-    config()->set('polycart.authorization', true);
+    config()->set('polycart.authorization.enabled', true);
 
     $this->acme = organization();
     $this->sales = team($this->acme, 'Sales');

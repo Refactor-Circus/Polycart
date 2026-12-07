@@ -223,7 +223,7 @@ public function checkout(Request $request, CartModel $order)
 
 ## What the API and MCP check
 
-With `polycart.authorization` on, which is the default, each call is checked against the policy `polycart.policies` gives the model it touches:
+With `polycart.authorization.enabled` on, which is the default, each call is checked against the policy `polycart.policies` gives the model it touches:
 
 | Operation | HTTP | MCP | Ability |
 | --- | --- | --- | --- |
@@ -243,7 +243,7 @@ With `polycart.authorization` on, which is the default, each call is checked aga
 | History | `GET /history?subject_type=...&subject_id=...` | `list-polycart-history-tool` | `view` on the cart; Polycart's whole history needs the `viewAuditLog` Gate ability when defined |
 | Visibility | `.../visibility` | `set-visibility` | `share` |
 
-A failed check returns `403` over HTTP (`401` for a caller who is not signed in) and `Unauthorized.` over MCP. Turn `polycart.authorization` off only for trusted server-to-server callers.
+A failed check returns `403` over HTTP (`401` for a caller who is not signed in) and `Unauthorized.` over MCP. Turn `polycart.authorization.enabled` off only for trusted server-to-server callers.
 
 A front end built on the JSON API, such as Atrium v2, gets exactly these answers for its signed-in user: Polycart grants no one more than their role on each cart, or their Polycart abilities, allow, on any surface.
 

@@ -22,7 +22,7 @@ use RefactorCircus\Polycart\Tests\Fixtures\Models\Person;
 use RefactorCircus\Polycart\Tests\Fixtures\Models\Team;
 
 beforeEach(function (): void {
-    config()->set('polycart.authorization', true);
+    config()->set('polycart.authorization.enabled', true);
 
     $this->acme = organization();
     $this->sales = team($this->acme, 'Sales');
@@ -34,6 +34,22 @@ it('requires a signed-in user', function (): void {
     $this->getJson('/polycart/carts')->assertUnauthorized();
 
     mcpTool(ListCartsTool::class)->assertHasErrors(['Unauthorized.']);
+});
+
+it('checks the cart policies by default, and lets any signed-in caller through with authorization off', function (): void {
+    $cart = Polycart::create('cart', $this->ann);
+
+    $this->actingAs($this->bob)->getJson("/polycart/carts/{$cart->id}")->assertForbidden();
+    mcpToolAs($this->bob, ShowCartTool::class, ['cart' => $cart->id])->assertHasErrors(['Unauthorized.']);
+
+    config()->set('polycart.authorization.enabled', false);
+
+    $this->actingAs($this->bob)->getJson("/polycart/carts/{$cart->id}")->assertOk();
+    mcpToolAs($this->bob, ShowCartTool::class, ['cart' => $cart->id])->assertOk();
+
+    // Authentication still applies.
+    app('auth')->forgetGuards();
+    $this->getJson("/polycart/carts/{$cart->id}")->assertUnauthorized();
 });
 
 it('resolves the signed-in user\'s active cart in the scope asked for', function (): void {

@@ -15,7 +15,7 @@ class PolycartServiceProvider extends PackageServiceProvider
 {
     /**
      * Polycart authorizes calls through the Gate unless an application turns
-     * `polycart.authorization` off.
+     * `polycart.authorization.enabled` off.
      */
     protected function definition(): Package
     {
