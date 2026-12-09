@@ -1,0 +1,25 @@
+# Tasks: Polycart v3: move to Keystone 3, Keen 3 and Cortex 3
+
+## Group 1: Move the code and tests to Keystone 3, Keen 3 and Cortex 3
+depends on: none
+files: composer.json, src/PolycartServiceProvider.php, src/Mcp/PolycartServer.php, src/Mcp/Tools/ListPolycartHistoryTool.php (delete), src/Domains/Cart/CartServiceProvider.php, src/Domains/CartLine/CartLineServiceProvider.php, src/Domains/Cart/Events/CartsMergingActionEvent.php, src/Domains/Cart/Events/CartsMergedActionEvent.php, src/Domains/Cart/Events/CartConvertedActionEvent.php, src/Domains/CartLine/Events/LineAddedActionEvent.php, src/Domains/CartLine/Events/LinesAddedActionEvent.php, src/Domains/CartLine/Events/LineUpdatedActionEvent.php, src/Domains/CartLine/Events/LinesUpdatedActionEvent.php, src/Domains/CartLine/Events/LineRemovedActionEvent.php, src/Domains/CartLine/Events/LinesRemovedActionEvent.php, src/Domains/Sharing/Events/CartSharedActionEvent.php, src/Domains/Sharing/Events/CartUnsharedActionEvent.php, tests/Feature/ComposerTest.php, tests/Feature/HistoryTest.php, tests/Keen/HistoryTest.php, tests/Cortex/CortexTest.php, tests/CortexTestCase.php, openapi.json, client/**
+criteria: 1, 2, 3, 4, 5, 6, 7, 12
+
+- [ ] 1.1 Write tests first. `ComposerTest`: `require` suite packages are exactly keystone and keen at `^3.0`; `require-dev` has cortex `^3.0` and no keen; `suggest` has neither; `extra.branch-alias.dev-main` is `3.0.x-dev`. `Feature/HistoryTest`: without Keen's provider, `polycart.history.index` is not a route, the server context offers no `list-polycart-history-tool`, and no `PolycartServer::TOOLS` entry has that name. `Keen/HistoryTest`: route name resolves to `/polycart/history`; the cart history is served by the route and by Keen's tool found on the server by name (`McpTools::call()` with the instance); a custom line's and a product line's `subject_label`; audit off writes nothing, offers no tool, and the route answers 404. `CortexTest`: use `PolycartServer::TOOLS` directly, assert `list-polycart-history-tool` is offered, and `Cortex::packages()->for()` replaces `CortexIntegration::for()`; `CortexTestCase` registers `KeenServiceProvider` and loads Keen's migrations.
+- [ ] 1.2 composer.json: keystone `^3.0`, keen `^3.0` into `require`, cortex `^3.0` in `require-dev`, drop keen from `require-dev` and both `suggest` entries, `dev-main` → `3.0.x-dev`.
+- [ ] 1.3 Provider and server: drop `registerCortex()` (and its comment) and `loadHistoryRoutes()` from `PolycartServiceProvider::boot()`; delete `ListPolycartHistoryTool` and its `TOOLS` entry and `// History` comment.
+- [ ] 1.4 Audit: switch the eleven events to `RefactorCircus\Keen\Audit\Contracts\Auditable`; in the Cart and CartLine providers use Keen's `AuditHooks` and guard with `$this->app->bound(Keen::class)` and `Keen::audits($this->package())`, as in the spec's Design.
+- [ ] 1.5 If `OpenApiTest` reports `openapi.json`/`client/` stale, regenerate with `composer client:generate` and commit the result.
+- [ ] 1.6 Run vendor/bin/pest; all green
+
+## Group 2: Docs, config banners, Boost skill, CHANGELOG and UPGRADE
+depends on: 1
+files: config/polycart.php, README.md, docs/cortex.md, docs/sources-and-history.md, docs/roles-and-permissions.md, docs/adding-lines.md, CLAUDE.md, resources/boost/skills/polycart-development/SKILL.md, CHANGELOG.md, UPGRADE.md, docs/agent/standards-feedback.md, tests/Feature/DocsTest.php
+criteria: 8, 9, 10, 11, 12
+
+- [ ] 2.1 Write tests first. `DocsTest`: none of `registerCortex`, `loadHistoryRoutes`, `CortexIntegration`, `Keystone\Audit`, `ListPolycartHistoryTool`, `withoutHistory` appears in `packageDocs()`, and `src/Mcp/Tools/ListPolycartHistoryTool.php` does not exist. Keep `ServiceProviderTest`'s `ConfigShape` case as is.
+- [ ] 2.2 `config/polycart.php`: rewrite the `audit` banner (Keen, installed with Polycart, records changes and serves `GET /polycart/history` and `list-polycart-history-tool`; off, it records nothing and serves no history) and the `cortex` banner (Cortex, when installed, pulls the package itself; false opts out). Keys and values unchanged.
+- [ ] 2.3 README, `docs/cortex.md`, `docs/sources-and-history.md`, `docs/roles-and-permissions.md`, `docs/adding-lines.md`, `CLAUDE.md` and the Boost skill: Keen is installed with Polycart and serves history (same route and tool names; whole history needs `keen.entries.view` or `viewAuditLog`), Cortex pulls Polycart from the registry, Keen namespaces for `Auditable`/`AuditHooks`, and drop the removed Keystone helpers from the Keystone descriptions.
+- [ ] 2.4 CHANGELOG "Unreleased": "To be released as v3.0.0", Breaking (Keystone/Keen `^3.0`, Keen required, `ListPolycartHistoryTool` removed, whole-history rule now Keen's, `routes.middleware` must be a list) and Changed (history served by Keen, Cortex registration automatic, docs). New `UPGRADE.md` "Upgrading to 3.0 from 2.x" with the items in criterion 9.
+- [ ] 2.5 Add the `architecture/dependencies` row to `docs/agent/standards-feedback.md` (Keen in `require`; suite decision 2026-12-09; Standards PR #4).
+- [ ] 2.6 Run vendor/bin/pest; all green
