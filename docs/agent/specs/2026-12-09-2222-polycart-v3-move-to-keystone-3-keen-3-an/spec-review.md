@@ -20,3 +20,5 @@ Critiqued by the spec writer through three lenses, one after another.
 - Every criterion now maps to a test or to a doc/file check in tasks.md.
 
 No architectural questions for the user.
+
+Note (2026-12-09): the `bound()` guard and the Keen-less criterion above were replaced by D-001 (Keen loaded in the base TestCase, no runtime guards), and the history rule was added by D-002; see decisions.md and the spec Addendum.
