@@ -14,7 +14,7 @@ final class ListCartTypesMcpRequest extends Request
 {
     protected function authorize(): bool
     {
-        return parent::authorize() && $this->allows('viewAny', CartModel::class);
+        return parent::authorize() && $this->allows('viewTypes', CartModel::class);
     }
 
     protected function respond(array $validated): ResponseFactory

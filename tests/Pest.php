@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Contracts\Auth\Authenticatable;
 use Laravel\Mcp\Server\Testing\TestResponse;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Passport\Passport;
 use RefactorCircus\Keystone\Testing\McpTools;
 use RefactorCircus\Keystone\Testing\Parity;
 use RefactorCircus\Polycart\Mcp\PolycartServer;
@@ -16,11 +17,27 @@ use RefactorCircus\Polycart\Tests\Fixtures\Models\Team;
 use RefactorCircus\Polycart\Tests\KeenTestCase;
 use RefactorCircus\Polycart\Tests\RenamedTablesTestCase;
 use RefactorCircus\Polycart\Tests\TestCase;
+use Workbench\App\Models\User;
+use Workbench\Database\Factories\UserFactory;
 
 uses(TestCase::class)->in('Feature', 'Unit');
 uses(CortexTestCase::class)->in('Cortex');
 uses(KeenTestCase::class)->in('Keen');
 uses(RenamedTablesTestCase::class)->in('Modes/RenamedTables');
+
+/**
+ * Sign a new user in to the JSON API's `auth:api` guard with a Passport
+ * token, as a host's API caller is; the surface tests run with
+ * authorization off, so who it is does not matter.
+ */
+function signInToApi(): User
+{
+    $user = UserFactory::new()->create();
+
+    Passport::actingAs($user);
+
+    return $user;
+}
 
 function product(?int $price = 1000, string $sku = 'LOCK-1', ?int $stock = null): Product
 {

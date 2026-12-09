@@ -86,6 +86,8 @@ it('finds a batch of purchasables with one query per kind', function (): void {
 it('refuses a batch naming a missing purchasable', function (): void {
     $cart = Polycart::create('cart', person());
 
+    signInToApi();
+
     $this->postJson(route('polycart.carts.lines.store', $cart), ['lines' => [
         ['purchasable_type' => 'product', 'purchasable_id' => (string) product()->id],
         ['purchasable_type' => 'product', 'purchasable_id' => '999999'],

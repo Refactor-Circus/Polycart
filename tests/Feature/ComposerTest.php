@@ -76,8 +76,14 @@ it('regenerates openapi.json and the client in client:generate', function (): vo
         ->and($steps[2])->toBe('npm --prefix client run generate');
 });
 
+it('requires Passport, the JSON API\'s default guard, and Keystone 2.1', function (): void {
+    expect(composerSection('require'))
+        ->toHaveKey('laravel/passport', '^13.12')
+        ->toHaveKey('refactor-circus/keystone', '^2.1');
+});
+
 it('builds against Cortex and Keen to test their integrations', function (): void {
     expect(composerSection('require-dev'))
-        ->toHaveKey('refactor-circus/cortex', '^2.0')
-        ->toHaveKey('refactor-circus/keen', '^2.0');
+        ->toHaveKey('refactor-circus/cortex', '^2.1')
+        ->toHaveKey('refactor-circus/keen', '^2.1');
 });

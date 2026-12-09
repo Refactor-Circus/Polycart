@@ -35,6 +35,8 @@ it('restores the surface when the callback throws', function (): void {
 });
 
 it('records carts made through the JSON API', function (): void {
+    signInToApi();
+
     $this->postJson('/polycart/carts', ['type' => 'cart'])
         ->assertCreated()
         ->assertJsonPath('data.source', 'http');
@@ -62,10 +64,14 @@ it('filters carts by source', function (): void {
     expect(CartModel::query()->fromSource('import')->count())->toBe(1)
         ->and(CartModel::query()->fromSource('cli', 'import')->count())->toBe(2);
 
+    signInToApi();
+
     $this->getJson('/polycart/carts?source=import')->assertOk()->assertJsonCount(1, 'data');
 });
 
 it('records the surface of the conversion on the converted cart', function (bool $copy): void {
+    signInToApi();
+
     $cartId = $this->postJson('/polycart/carts', ['type' => 'cart'])->assertCreated()->json('data.id');
     CartModel::query()->findOrFail($cartId)->add(product());
 

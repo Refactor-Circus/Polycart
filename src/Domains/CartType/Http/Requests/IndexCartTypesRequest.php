@@ -14,7 +14,7 @@ final class IndexCartTypesRequest extends Request
 {
     public function authorize(): bool
     {
-        return parent::authorize() && $this->allows('viewAny', CartModel::class);
+        return parent::authorize() && $this->allows('viewTypes', CartModel::class);
     }
 
     public function persist(): JsonResponse

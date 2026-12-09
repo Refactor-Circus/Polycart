@@ -176,11 +176,11 @@ it('matches a fresh workbench:openapi export', function (): void {
     expect(polycartExportedOpenApi())->toBe(polycartOpenApi(), POLYCART_OPENAPI_REGENERATE);
 });
 
-it('describes Polycart 2.0.0 under a fixed /polycart server', function (): void {
+it('describes Polycart 2.1.0 under a fixed /polycart server', function (): void {
     $document = polycartOpenApi();
     $info = (array) $document['info'];
 
-    expect($info['version'])->toBe('2.0.0')
+    expect($info['version'])->toBe('2.1.0')
         ->and($info['title'])->toBe('Polycart')
         ->and(array_column((array) $document['servers'], 'url'))->toBe(['/polycart']);
 });
@@ -232,7 +232,7 @@ it('ships the client as a TypeScript ESM package', function (): void {
     $manifest = polycartClientManifest();
 
     expect($manifest['name'])->toBe('@refactor-circus/polycart-client')
-        ->and($manifest['version'])->toBe('2.0.0')
+        ->and($manifest['version'])->toBe('2.1.0')
         ->and($manifest['type'])->toBe('module')
         ->and($manifest['types'])->toBe('./src/index.ts')
         ->and($manifest['exports'])->toBe(['.' => ['types' => './src/index.ts', 'default' => './src/index.ts']]);

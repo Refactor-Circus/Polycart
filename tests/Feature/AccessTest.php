@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Testing\Fluent\AssertableJson;
+use RefactorCircus\Keystone\Testing\FakePermissions;
 use RefactorCircus\Polycart\Domains\Cart\Mcp\Tools\ActiveCartTool;
 use RefactorCircus\Polycart\Domains\Cart\Mcp\Tools\CartStatsTool;
 use RefactorCircus\Polycart\Domains\Cart\Mcp\Tools\CreateCartTool;
@@ -21,7 +22,7 @@ use RefactorCircus\Polycart\Tests\Fixtures\Models\Person;
 use RefactorCircus\Polycart\Tests\Fixtures\Models\Team;
 
 beforeEach(function (): void {
-    config()->set('polycart.authorization', true);
+    config()->set('polycart.authorization.enabled', true);
 
     $this->acme = organization();
     $this->sales = team($this->acme, 'Sales');
@@ -33,6 +34,22 @@ it('requires a signed-in user', function (): void {
     $this->getJson('/polycart/carts')->assertUnauthorized();
 
     mcpTool(ListCartsTool::class)->assertHasErrors(['Unauthorized.']);
+});
+
+it('checks the cart policies by default, and lets any signed-in caller through with authorization off', function (): void {
+    $cart = Polycart::create('cart', $this->ann);
+
+    $this->actingAs($this->bob)->getJson("/polycart/carts/{$cart->id}")->assertForbidden();
+    mcpToolAs($this->bob, ShowCartTool::class, ['cart' => $cart->id])->assertHasErrors(['Unauthorized.']);
+
+    config()->set('polycart.authorization.enabled', false);
+
+    $this->actingAs($this->bob)->getJson("/polycart/carts/{$cart->id}")->assertOk();
+    mcpToolAs($this->bob, ShowCartTool::class, ['cart' => $cart->id])->assertOk();
+
+    // Authentication still applies.
+    app('auth')->forgetGuards();
+    $this->getJson("/polycart/carts/{$cart->id}")->assertUnauthorized();
 });
 
 it('resolves the signed-in user\'s active cart in the scope asked for', function (): void {
@@ -87,18 +104,28 @@ it('lists only the carts the user can access', function (): void {
         ->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json->has('data', 1)->where('data.0.id', $mine->id)->etc());
 });
 
-it('lets only a signed-in user who may list carts read the stats or search', function (): void {
+it('lets only a signed-in user who may list carts search', function (): void {
     $this->getJson(route('polycart.stats.show'))->assertUnauthorized();
     $this->getJson(route('polycart.search.index', ['q' => 'lobby']))->assertUnauthorized();
 
     Gate::before(fn (mixed $user, string $ability): ?bool => $ability === 'viewAny' ? false : null);
 
-    $this->actingAs($this->ann)->getJson(route('polycart.stats.show'))->assertForbidden();
     $this->actingAs($this->ann)->getJson(route('polycart.search.index', ['q' => 'lobby']))->assertForbidden();
+});
+
+it('needs polycart.stats.view to read the stats', function (): void {
+    $this->actingAs($this->ann)->getJson(route('polycart.stats.show'))->assertForbidden();
     mcpToolAs($this->ann, CartStatsTool::class)->assertHasErrors(['Unauthorized.']);
+
+    FakePermissions::install()->grant($this->ann, 'polycart.stats.view');
+
+    $this->actingAs($this->ann)->getJson(route('polycart.stats.show'))->assertOk();
+    mcpToolAs($this->ann, CartStatsTool::class)->assertOk();
 });
 
 it('counts, lists and finds only the carts the user can access', function (): void {
+    FakePermissions::install()->grant($this->ann, 'polycart.stats.view');
+
     $mine = Polycart::create('cart', $this->ann, ['label' => 'Ann lobby'], $this->sales);
     Polycart::create('cart', $this->bob, ['label' => 'Bob lobby'], $this->sales);
     Polycart::create('quote', $this->bob, ['label' => 'Bob quote lobby'], $this->sales);

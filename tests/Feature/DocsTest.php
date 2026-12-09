@@ -66,11 +66,13 @@ it('documents the API, the MCP tools, the OpenAPI document and the client in the
     'Atrium v2',
 ]);
 
-it('says in the README that the API is off by default and needs auth middleware', function (): void {
+it('says in the README that the API is on by default behind auth middleware and the authorization switch', function (): void {
     $readme = docsContents('README.md');
 
     expect($readme)
-        ->toContain('**off by default**')
+        ->toContain('**on by default**')
+        ->toContain('polycart.authorization.enabled')
+        ->toContain('POLYCART_MCP_LOCAL_ENABLED')
         ->toContain('auth middleware')
         ->toContain('"by_type"')
         ->toContain('"recent"');
@@ -115,6 +117,22 @@ it('documents the client regeneration for agents', function (string $file): void
         ->toContain('polycart.stats.show')
         ->toContain('polycart.search.index');
 })->with(['AGENTS.md', 'resources/boost/skills/polycart-development/SKILL.md']);
+
+it('has a v2.1.0 CHANGELOG section for Atrium 2.1 and the Passport default', function (): void {
+    $changelog = docsContents('CHANGELOG.md');
+
+    $section = preg_match('/^## \[v2\.1\.0\].*?(?=^## \[)/ms', $changelog, $matches) === 1 ? $matches[0] : '';
+
+    expect($changelog)->toContain('compare/v2.1.0...main')
+        ->and($section)
+        ->not->toBe('')
+        ->toContain('### Breaking')
+        ->toContain('Atrium 2.1')
+        ->toContain('`shared_api` `2.0`')
+        ->toContain("['api', 'auth:api']")
+        ->toContain('laravel/passport')
+        ->toContain('passport:install');
+});
 
 it('has a v2.0.0 CHANGELOG section that points upgraders to Atrium v2 and the API switch', function (): void {
     $changelog = docsContents('CHANGELOG.md');

@@ -2,7 +2,7 @@
     "openapi": "3.1.2",
     "info": {
         "title": "Polycart",
-        "version": "2.0.0",
+        "version": "2.1.0",
         "description": "The JSON API of Polycart: typed carts, their lines, sharing, stats and search."
     },
     "servers": [

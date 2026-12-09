@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Passport\Contracts\OAuthenticatable;
+use Laravel\Passport\HasApiTokens;
 use RefactorCircus\Polycart\Domains\Cart\Concerns\HasCarts;
 use RefactorCircus\Polycart\Domains\Scope\Contracts\CartParticipant;
 use Workbench\Database\Factories\UserFactory;
@@ -19,10 +21,10 @@ use Workbench\Database\Factories\UserFactory;
  */
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable implements CartParticipant
+class User extends Authenticatable implements CartParticipant, OAuthenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasCarts, HasFactory, Notifiable;
+    use HasApiTokens, HasCarts, HasFactory, Notifiable;
 
     /**
      * Get the attributes that should be cast.

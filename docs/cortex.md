@@ -44,7 +44,7 @@ The agent would call `create-cart`, then `add-lines`, then `share-cart`.
 What an agent's calls go through:
 
 - **The same checks as MCP:** each call passes the same validation, [authorization](roles-and-permissions.md) and [add pipeline](adding-lines.md) as a call from an MCP client.
-- **Its user:** with `polycart.authorization` on, the agent acts as the user whose request is running it. It can only see and change what that user can.
+- **Its user:** with `polycart.authorization.enabled` on, the agent acts as the user whose request is running it. It can only see and change what that user can.
 - **Readable refusals:** a refused call, such as out of stock, missing price, or a status move the type doesn't allow, comes back to the agent with a message and a reason code it can act on.
 
 ## Overriding instructions and descriptions

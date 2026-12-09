@@ -14,11 +14,11 @@ final class ShowCartStatsRequest extends Request
 {
     public function authorize(): bool
     {
-        return parent::authorize() && $this->allows('viewAny', CartModel::class);
+        return parent::authorize() && $this->allows('viewStats', CartModel::class);
     }
 
     public function persist(): JsonResponse
     {
-        return (new CartStatsResource(app(ShowCartStatsAction::class)->execute($this->actor())))->response();
+        return (new CartStatsResource(app(ShowCartStatsAction::class)->execute($this->allows('viewAll', CartModel::class) ? null : $this->actor())))->response();
     }
 }
