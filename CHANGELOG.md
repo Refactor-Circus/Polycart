@@ -2,7 +2,7 @@
 
 ## [Unreleased](https://github.com/Refactor-Circus/Polycart/compare/v2.1.0...main)
 
-## [v2.1.0](https://github.com/Refactor-Circus/Polycart/compare/v2.0.0...v2.1.0) - Unreleased
+## [v2.1.0](https://github.com/Refactor-Circus/Polycart/compare/v2.0.0...v2.1.0) - 2026-12-09
 
 Atrium 2.1 rebuilds its front end on Nuxt 4, moves its shared module API to `2.0` and signs its API in through Laravel Passport. This release rebuilds Polycart's Atrium module against the Atrium 2.1 SDK and puts Polycart's JSON API and MCP route behind Passport's `auth:api` guard by default, so Atrium 2.1's page reaches them with the same cookie it uses for its own API.
 
