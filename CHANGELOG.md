@@ -1,6 +1,6 @@
 # Release Notes
 
-## [Unreleased](https://github.com/Refactor-Circus/Polycart/compare/v2.1.0...main)
+## [Unreleased](https://github.com/Refactor-Circus/Polycart/compare/v3.0.2...HEAD)
 
 To be released as v3.0.0, with Keystone 3.0, Keen 3.0 and Cortex 3.0. Keystone keeps only generic helpers: the audit seams move to Keen, which Polycart now requires and which serves Polycart's history, and Cortex pulls Polycart on its own. See [UPGRADE.md](UPGRADE.md).
 
@@ -22,6 +22,16 @@ To be released as v3.0.0, with Keystone 3.0, Keen 3.0 and Cortex 3.0. Keystone k
 - The `audit` and `cortex` config banners, the README, the guides (`docs/cortex.md`, `docs/sources-and-history.md`, `docs/roles-and-permissions.md`, `docs/adding-lines.md`), `CLAUDE.md` and the Boost skill describe Keen as installed with Polycart and serving the history, `polycart.audit.view`, and Cortex pulling Polycart.
 - The Composer branch alias is `3.0.x-dev`.
 
+## [v3.0.2](https://github.com/Refactor-Circus/Polycart/compare/v2.1.0...v3.0.2) - 2026-12-10
+
+### Changed
+
+- Require Laravel `^13.46` (`laravel/framework`), up from `^13.35`.
+
+### Fixed
+
+- Composer could not install any Laravel 13 release: Packagist lists two advisories, `PKSA-4hy6-m98j-dz9f` and `PKSA-8qx3-n5y5-vvnd`, with version ranges that match every later release. `composer.json` now ignores those two IDs; the issues they describe were fixed in Laravel 13.27.0 and 12.1.1.
+
 ## [v2.1.0](https://github.com/Refactor-Circus/Polycart/compare/v2.0.0...v2.1.0) - 2026-12-09
 
 Atrium 2.1 rebuilds its front end on Nuxt 4, moves its shared module API to `2.0` and signs its API in through Laravel Passport. This release rebuilds Polycart's Atrium module against the Atrium 2.1 SDK and puts Polycart's JSON API and MCP route behind Passport's `auth:api` guard by default, so Atrium 2.1's page reaches them with the same cookie it uses for its own API.
@@ -29,15 +39,23 @@ Atrium 2.1 rebuilds its front end on Nuxt 4, moves its shared module API to `2.0
 ### Breaking
 
 - **The Atrium module needs Atrium 2.1.** It is built against the Atrium 2.1 SDK, and `dist/atrium/build.json` records `shared_api` `2.0`: Atrium 2.0 (shared API `1.x`) refuses to load it. The module's code is unchanged.
+  
 - **The JSON API and the MCP route need Passport's `auth:api`.** `polycart.routes.middleware` changes from `['api']` to `['api', 'auth:api']`, and `polycart.mcp.web.middleware` from `[]` to `['api', 'auth:api']`. A caller signed in only to the session gets 401.
+  
 - **Polycart requires `laravel/passport` (`^13.12`).**
+  
 - `refactor-circus/keystone` is required at `^2.1`, and the dev dependencies `refactor-circus/cortex` and `refactor-circus/keen` at `^2.1`.
+  
 - **Polycart defines a full permission set, and listing cart types and reading stats now need it.** `PolycartAbilities` defines `polycart.carts.view`, `.update`, `.delete`, `.share`, `.transition`, `.convert` and `.manage`, `polycart.cart-types.view` and `polycart.stats.view` in Keystone's `Abilities` (`admin` gets all, `member` the types and stats). `GET /types` and `list-cart-types` need `polycart.cart-types.view` (`CartPolicy::viewTypes`), and `GET /stats` and `cart-stats` (the Atrium widgets) need `polycart.stats.view` (`CartPolicy::viewStats`), where any signed-in user passed before: without them they answer 403 / `Unauthorized.`. A cart's owner and its shared roles keep every right they had, and starting, listing and searching one's own carts stays open. `CartPolicy` now also allows other people's carts to whoever holds the matching `polycart.carts.*` ability in the cart's scope or everywhere, and `polycart.carts.view` everywhere (`CartPolicy::viewAll`) makes lists, search and stats cover every cart. `CartPolicy::ownsOrAllows()` takes the Polycart ability as a fourth argument; a subclass that calls or overrides it must pass it.
-
+  
 - **The JSON API and the web MCP server are on by default.** `polycart.routes.enabled` and `polycart.mcp.web.enabled` now default to `true`, behind `['api', 'auth:api']`, and every signed-in caller is checked against the policies and the `polycart.*` permissions above. The local MCP server (`php artisan mcp:start polycart`) is on only when `APP_ENV` is `local`. Set `POLYCART_ROUTES_ENABLED=false` or `POLYCART_MCP_WEB_ENABLED=false` to keep either off.
+  
 - **`polycart.authorization` is now `polycart.authorization.enabled`** (env `POLYCART_AUTHORIZATION_ENABLED`, default `true`). A published v2.0 config's plain `'authorization' => true|false` is still read. Off, every signed-in caller may do everything to every cart.
+  
 - `polycart.mcp.web.middleware` defaults to `['api', 'auth:api']`, the same as the JSON API.
+  
 - The config's shared sections follow the suite's order: `routes`, `mcp`, `authorization`, `policies`, `audit`, `cortex`.
+  
 
 ### Upgrading from v2.0
 
@@ -112,15 +130,21 @@ Polycart is now a JSON API and an MCP server, with no PHP UI of its own. Atrium 
 ### Changed
 
 - Every Action's writes now run in one database transaction, the starting event dispatched before it and the finished event after: creating, updating, transitioning and deleting a cart, setting its visibility, sharing and unsharing (the last-owner check and the write together), removing or updating a line (with the cart's lifetime extension), and adding a line (its lifetime extension joins the pipeline's transaction). `ClearCartAction` removes every line in one transaction, so a failed removal puts every line back and no `CartClearedActionEvent` fires. Actions that write to the database take `Illuminate\Database\ConnectionInterface` in their constructor; resolve them from the container. `tests/ArchTest.php` now checks that Actions write inside a transaction and that every model fires an event for every Eloquent hook.
+  
 - `Polycart::create()` builds its `CreateCartData` with `new` from the `label`, `meta` and `parent_id` attributes (typed as an array shape), like `CartModel`'s helpers.
+  
 - Every MCP tool declares an output schema, built from its resource's new `schema()` (`CartResource`, `CartLineResource`, `CartMemberResource` and `CartTypeResource` now extend Keystone's `JsonResource`), and `list-carts` states its paging input from `ListCartsData::pagination()`.
+  
 - New `polycart.audit.enabled` (default `true`): with refactor-circus/keen installed, set it to `false` to keep Polycart out of the audit log. Polycart's audit labels are registered, its history route answers and its history tool is offered only while Polycart audits; without Keen the history tool is no longer listed at all.
+  
 - `active-cart` and `POST /carts/active` now honour `scope_type`/`scope_id`, and resolve the signed-in user's cart when authorization is on (they failed instead).
+  
 - The dashboard's convert form retypes the cart in place when "keep the original" is unticked (it always copied).
-
+  
 - Moved to the Refactor Circus organisation: the package is now `refactor-circus/polycart` with the PHP namespace `RefactorCircus\Polycart` (it was `jayi/polycart` and `JayI\Polycart`). Update `composer.json` requirements and `use` statements. Old class names are not kept as aliases, so stored values written under them - polymorphic `*_type` columns, audit subjects, Pennant feature names - need updating to the new names.
-
+  
 - Faster access checks, line batches and listings. What an actor reaches (`cartScopes()` and the levels above) is read once per request or job: `ScopeTree` is now a scoped binding, and code that changes someone's teams and checks their access again in the same request calls `app(ScopeTree::class)->forget($user)` (or `flush()`); team changes otherwise apply from the next request (they applied at the next check). `CartModel::lines()` and `members()` are chaperoned, so each line and member holds its cart without a query. Batch line changes (`addLines()`, `updateLines()`, `removeLines()`, `clear()`, merges) read their lines in one locking query, number new lines in memory and extend the cart's lifetime once per batch; a batch's purchasables are found with one query per kind. `accessibleBy()`, `inScope()` and the `scope_type`/`scope_id` list filter use `whereIn` subqueries on the member and path indexes, the dashboard's carts-by-type widget counts in one grouped query, a copy conversion reads the new cart's members once, and `CartTypeRegistry` keeps its merged catalogue until a type is registered or `polycart.types` changes.
+  
 
 ### Added
 
@@ -134,31 +158,49 @@ Polycart is now a JSON API and an MCP server, with no PHP UI of its own. Atrium 
 ### Breaking
 
 - **The cart activity log is replaced by refactor-circus/keen history.** Polycart keeps no history of its own: install [refactor-circus/keen](https://github.com/Refactor-Circus/Keen), the suite-wide audit log (now in `suggest`), and every cart change is recorded there with source `polycart`; without it carts keep no history. The `Activity` domain is removed: `CartActivityModel` and its policy and model events, `ActivityRecorder`, the `Activity` enum, `ListActivityAction` and its events, `$cart->activities`, the `polycart.policies` entry for `CartActivityModel`, and the `RefactorCircus\Polycart\Models\CartActivity` morph alias.
+  
 - `GET /polycart/carts/{cart}/activity` and the `list-cart-activity` MCP tool are removed in favour of `GET /polycart/history?subject_type=...&subject_id=...` and `list-polycart-history-tool`.
+  
 - The create migration no longer creates `polycart_cart_activities` or the `polycart_carts.sources` column. No migration drops them: existing installs keep the orphaned table and column, which are harmless; drop them when you no longer need the old entries.
+  
 - `polycart_carts.source` stays, and is now refactor-circus/keystone's `Surface::current()`: the JSON API records `http` (was `api`), and work outside every surface records `cli` or `code` (was `polycart.default_source`, which is removed). `CartSource` (the enum and the middleware), `SourceContext` and `Cortex\RecordsAgentCartSource` are removed; `Polycart::usingSource()` now wraps `Surface::using()`, and `Surface::route()` replaces the middleware for your own routes.
+  
 - `$cart->sources`, `CartModel::scopeTouchedBy()`, the `touched_by` list filter and the `sources` field of cart responses are removed: which surfaces touched a cart is in its history.
+  
 - Histories are no longer copied when carts merge or convert. The cart merged into records `carts.merged` with `merged_from`, and a conversion's copy records `cart.converted` with `converted_from`, so a cart's history shows where it came from.
+  
 - `$cart->recordActivity()` is removed: Polycart keeps no audit trail of its own. Record your own events about a cart with refactor-circus/keen, `Keen::record('cart.exported')->source('polycart')->on($cart)->with([...])->save()`.
+  
 - `RefactorCircus\Polycart\Support\ServiceProvider` is removed; domain providers extend Keystone's `ServiceProvider`.
+  
 - Polycart ships no stylesheet: `resources/css/atrium.css` and its `Atrium::css()` registration are removed, and every screen uses only Atrium's components and compiled utilities.
-
+  
 - Polycart now stands on [refactor-circus/keystone](https://github.com/Refactor-Circus/Keystone), the shared runtime of the Refactor Circus packages, which it requires. Its own copies are removed in favour of Keystone's: `Contracts\ActionStartingEvent`, `Contracts\ActionFinishedEvent` and `Contracts\ModelLifecycleEvent` (now `RefactorCircus\Keystone\Contracts\*`), `Support\Models\Concerns\DispatchesModelEvents` (now `RefactorCircus\Keystone\Models\Concerns\DispatchesModelEvents`), `Support\Authorizer` (now `RefactorCircus\Keystone\Auth\Authorizer::for($package)`), `Http\Request` (now `RefactorCircus\Keystone\Http\Requests\Request`), `Mcp\Tool` (now `RefactorCircus\Keystone\Mcp\Tool`) and `Cortex\CortexIntegration` (now `RefactorCircus\Keystone\Cortex\CortexIntegration::for($package)`). Listen to the Keystone contracts to hear every action and model event of every Refactor Circus package. Config keys, route names, MCP tool names and behaviour are unchanged.
+  
 - `PolycartServiceProvider` extends Keystone's `PackageServiceProvider`, `PolycartServer` extends `RefactorCircus\Keystone\Mcp\Server`, `PolycartException` extends `RefactorCircus\Keystone\Exceptions\PackageException` (still 422), and the base policy extends `RefactorCircus\Keystone\Policies\Policy`: `allowsOnCart()` is now `allowsOn()`.
+  
 - MCP requests extending `RefactorCircus\Polycart\Mcp\Request` implement `respond(array $validated)` instead of `handle()`.
+  
 - A `PolycartException` now always renders as JSON with its status; previously a request that did not expect JSON fell through to Laravel's own handling.
-
+  
 - The source is reorganised into domain modules under `src/Domains/{Domain}` (`RefactorCircus\Polycart\Domains\{Domain}`): **Cart**, **CartLine**, **CartType**, **Sharing** (members, visibility and access), **Scope** (the scope tree and cart paths) and **Activity** (sources and the activity log). Each domain has its own service provider, registered by `RefactorCircus\Polycart\Domains\DomainServiceProvider`; `PolycartServiceProvider`, the `Polycart` facade, the config file and its keys, route names and URLs, MCP tool names, view and translation namespaces, publish tags and event class names are unchanged. There are no aliases for the old class names: update your imports.
+  
 - The Eloquent models are renamed to end in `Model`. Their old class names are kept as morph aliases, so polymorphic `*_type` values written under them still resolve and new rows keep writing the same values:
+  
   - `RefactorCircus\Polycart\Models\Cart` → `RefactorCircus\Polycart\Domains\Cart\Models\CartModel`
   - `RefactorCircus\Polycart\Models\CartActivity` → `RefactorCircus\Polycart\Domains\Activity\Models\CartActivityModel`
   - `RefactorCircus\Polycart\Models\CartLine` → `RefactorCircus\Polycart\Domains\CartLine\Models\CartLineModel`
   - `RefactorCircus\Polycart\Models\CartMember` → `RefactorCircus\Polycart\Domains\Sharing\Models\CartMemberModel`
   - `RefactorCircus\Polycart\Models\CartPath` → `RefactorCircus\Polycart\Domains\Scope\Models\CartPathModel`
+  
 - `PolycartSupportFeature` moved to `RefactorCircus\Polycart\Atrium\Features` and keeps its stored Pennant name, `RefactorCircus\Polycart\Features\PolycartSupportFeature`, through Pennant's `#[Name]` attribute.
+  
 - `routes/polycart.php` is replaced by a `routes.php` per domain; the routes, their names and middleware are unchanged. `GET carts/{cart}/activity` is served by the new `Domains\Activity\Http\Controllers\CartActivityController` instead of `CartController::activity()`.
+  
 - Model events (formerly `Events\Model`) and action events (formerly `Events\Action`) now live in their domain's `Events` namespace, keeping their class names.
+  
 - Every other moved class, by its new namespace (old names relative to `RefactorCircus\Polycart`):
+  
   - `RefactorCircus\Polycart\Support`: `Access\Authorizer`
   - `RefactorCircus\Polycart\Domains\Sharing\Services`: `Access\CartAccess`
   - `RefactorCircus\Polycart\Domains\Scope\Services`: `Access\ScopeTree`
@@ -224,6 +266,7 @@ Polycart is now a JSON API and an MCP server, with no PHP UI of its own. Atrium 
   - `RefactorCircus\Polycart\Domains\Activity\Services`: `Support\ActivityRecorder`, `Support\SourceContext`
   - `RefactorCircus\Polycart\Domains\CartType\Support`: `Types\CartType`, `Types\ShoppingCart`
   - `RefactorCircus\Polycart\Domains\CartType\Services`: `Types\CartTypeRegistry`
+  
 
 ### Added
 
