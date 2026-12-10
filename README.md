@@ -452,7 +452,7 @@ When a type refuses a request, the API returns `422` with a message that explain
             {"type": "quote", "count": 0}
         ],
         "recent": [
-            {"id": "01JD7Q4K2M9V8T6X3N5B1C0A9Z", "type": "cart", "status": null, "source": "http", "label": "Lobby", "lines_count": 2, "meta": {}, "expires_at": "2026-12-08T09:30:00+00:00", "created_at": "2026-11-23T09:30:00+00:00", "updated_at": "2026-11-23T10:05:00+00:00", "...": "..."}
+            {"id": "01JD7Q4K2M9V8T6X3N5B1C0A9Z", "type": "cart", "status": null, "source": "web", "label": "Lobby", "lines_count": 2, "meta": {}, "expires_at": "2026-12-08T09:30:00+00:00", "created_at": "2026-11-23T09:30:00+00:00", "updated_at": "2026-11-23T10:05:00+00:00", "...": "..."}
         ]
     }
 }
@@ -596,7 +596,7 @@ Set `POLYCART_CORTEX_ENABLED=false` to keep Polycart away from Cortex's agents.
 
 ## Sources and history
 
-Every cart records the **`source`** it was created (or last converted) through, as refactor-circus/keystone's `Surface` names it: `http` (the JSON API), `mcp`, `cortex` (a Cortex agent), `cli` or `code`, or a name of your own. A front end on the JSON API, Atrium v2 among them, records `http`.
+Every cart records the **`source`** it was created (or last converted) through, as refactor-circus/keystone's `Surface` names it: `web` (the JSON API from a browser Passport signed in with its `CreateFreshApiToken` cookie, Atrium among them), `api` (the JSON API with a Passport access token), `mcp`, `cortex` (a Cortex agent), `cli` or `code`, or a name of your own.
 
 Polycart keeps no history of its own. [refactor-circus/keen](https://github.com/Refactor-Circus/Keen), the suite-wide audit log, is installed with Polycart, and records every change to a cart with who made it, through which surface and what changed. Line, sharing, merge and conversion entries are about the cart; a merge names the merged cart in `merged_from`, and a copy made by a conversion names the original in `converted_from`. Set `polycart.audit.enabled` to `false` to keep Polycart out of the audit log.
 

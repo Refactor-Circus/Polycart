@@ -3,12 +3,14 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
+use Laravel\Passport\TransientToken;
 use RefactorCircus\Keystone\Support\Surface;
 use RefactorCircus\Polycart\Domains\Cart\Mcp\Tools\ConvertCartTool;
 use RefactorCircus\Polycart\Domains\Cart\Mcp\Tools\CreateCartTool;
 use RefactorCircus\Polycart\Domains\Cart\Models\CartModel;
 use RefactorCircus\Polycart\Domains\Sharing\Enums\Visibility;
 use RefactorCircus\Polycart\Facades\Polycart;
+use Workbench\Database\Factories\UserFactory;
 
 it('records the surface of carts made directly', function (): void {
     // The test runner is a console process, so Keystone's Surface says `cli`.
@@ -39,7 +41,16 @@ it('records carts made through the JSON API', function (): void {
 
     $this->postJson('/polycart/carts', ['type' => 'cart'])
         ->assertCreated()
-        ->assertJsonPath('data.source', 'http');
+        ->assertJsonPath('data.source', 'api');
+});
+
+it('records carts a browser made through the JSON API', function (): void {
+    // Passport's CreateFreshApiToken cookie signs a browser in with a TransientToken.
+    test()->actingAs(UserFactory::new()->create()->withAccessToken(new TransientToken), 'api');
+
+    $this->postJson('/polycart/carts', ['type' => 'cart'])
+        ->assertCreated()
+        ->assertJsonPath('data.source', 'web');
 });
 
 it('records carts made through MCP', function (): void {
@@ -83,6 +94,6 @@ it('records the surface of the conversion on the converted cart', function (bool
         ->and($order->id === $cartId)->toBe(! $copy);
 
     if ($copy) {
-        expect(CartModel::query()->findOrFail($cartId)->source)->toBe('http');
+        expect(CartModel::query()->findOrFail($cartId)->source)->toBe('api');
     }
 })->with(['copied' => true, 'in place' => false]);

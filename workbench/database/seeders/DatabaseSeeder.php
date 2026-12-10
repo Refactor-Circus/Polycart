@@ -86,166 +86,166 @@ class DatabaseSeeder extends Seeder
 
         // Ada's lobby cart: shared with Grace, open to the team, and joined
         // by the lines she added as a guest before signing in.
-        $lobby = $this->step($ada, 12, 'http', fn (): CartModel => $create->execute('cart', $ada, [
+        $lobby = $this->step($ada, 12, 'web', fn (): CartModel => $create->execute('cart', $ada, [
             'label' => 'HQ lobby refresh',
             'meta' => ['site' => 'Acme HQ', 'floor' => 'Ground'],
         ], $sales));
-        $this->lines($ada, 12, 'http', $lobby, [
+        $this->lines($ada, 12, 'web', $lobby, [
             ['LV-100', 6, ['finish' => 'brass']],
             ['DC-400', 4],
             ['KP-210', 6],
         ]);
-        $this->step($ada, 11, 'http', fn () => $share->execute($lobby, $grace, 'editor'));
-        $this->step($ada, 11, 'http', fn () => $visibility->execute($lobby, Visibility::Scope));
-        $this->lines($grace, 9, 'http', $lobby, [['DS-050', 6]]);
+        $this->step($ada, 11, 'web', fn () => $share->execute($lobby, $grace, 'editor'));
+        $this->step($ada, 11, 'web', fn () => $visibility->execute($lobby, Visibility::Scope));
+        $this->lines($grace, 9, 'web', $lobby, [['DS-050', 6]]);
 
-        $guest = $this->step(null, 3, 'http', fn (): CartModel => $create->execute('cart', 'guest-7f3a9c'));
-        $this->lines(null, 3, 'http', $guest, [['HG-020', 12], ['LV-100', 2, ['finish' => 'brass']]]);
-        $this->step($ada, 2, 'http', fn () => app(MergeCartsAction::class)->execute($guest, $lobby));
+        $guest = $this->step(null, 3, 'api', fn (): CartModel => $create->execute('cart', 'guest-7f3a9c'));
+        $this->lines(null, 3, 'api', $guest, [['HG-020', 12], ['LV-100', 2, ['finish' => 'brass']]]);
+        $this->step($ada, 2, 'api', fn () => app(MergeCartsAction::class)->execute($guest, $lobby));
 
         // Grace's cart is at the payment step.
-        $warehouse = $this->step($grace, 5, 'http', fn (): CartModel => $create->execute('cart', $grace, [
+        $warehouse = $this->step($grace, 5, 'web', fn (): CartModel => $create->execute('cart', $grace, [
             'label' => 'Warehouse side doors',
         ], $sales));
-        $this->lines($grace, 5, 'http', $warehouse, [['EX-900', 2], ['CY-030', 4], ['HG-020', 4]]);
-        $this->step($grace, 1, 'http', fn () => $transition->execute($warehouse, CartStatus::CheckingOut));
+        $this->lines($grace, 5, 'web', $warehouse, [['EX-900', 2], ['CY-030', 4], ['HG-020', 4]]);
+        $this->step($grace, 1, 'web', fn () => $transition->execute($warehouse, CartStatus::CheckingOut));
 
         // Linus checked out: his cart became an order, which was paid,
         // fulfilled, and then reordered as a fresh cart.
-        $server = $this->step($linus, 40, 'http', fn (): CartModel => $create->execute('cart', $linus, [
+        $server = $this->step($linus, 40, 'web', fn (): CartModel => $create->execute('cart', $linus, [
             'label' => 'Server room access',
             'meta' => ['site' => 'Acme DC1'],
         ], $operations));
-        $this->lines($linus, 40, 'http', $server, [['CR-480', 2], ['SL-399', 1], ['DC-400', 2]]);
-        $this->step($linus, 39, 'http', fn () => $transition->execute($server, CartStatus::CheckingOut));
-        $serverOrder = $this->step($linus, 39, 'http', fn (): CartModel => $convert->execute($server, 'order'));
-        $this->step($linus, 39, 'http', fn () => $transition->execute($server, CartStatus::CheckedOut));
-        $this->step($linus, 39, 'http', fn () => $share->execute($serverOrder, $ada, 'buyer'));
-        $this->step($ada, 38, 'http', fn () => $transition->execute($serverOrder, OrderStatus::Paid));
-        $this->step($admin, 34, 'http', fn () => $transition->execute($serverOrder, OrderStatus::Fulfilled));
+        $this->lines($linus, 40, 'web', $server, [['CR-480', 2], ['SL-399', 1], ['DC-400', 2]]);
+        $this->step($linus, 39, 'web', fn () => $transition->execute($server, CartStatus::CheckingOut));
+        $serverOrder = $this->step($linus, 39, 'web', fn (): CartModel => $convert->execute($server, 'order'));
+        $this->step($linus, 39, 'web', fn () => $transition->execute($server, CartStatus::CheckedOut));
+        $this->step($linus, 39, 'web', fn () => $share->execute($serverOrder, $ada, 'buyer'));
+        $this->step($ada, 38, 'web', fn () => $transition->execute($serverOrder, OrderStatus::Paid));
+        $this->step($admin, 34, 'web', fn () => $transition->execute($serverOrder, OrderStatus::Fulfilled));
         $reorder = $this->step($linus, 4, 'mcp', fn (): CartModel => $convert->execute($serverOrder, 'cart'));
         $this->step($linus, 4, 'mcp', fn () => $update->execute($reorder, ['label' => 'Server room access (reorder)']));
 
         // Alan gave up on his cart; Margaret's ran past its lifetime.
-        $abandoned = $this->step($alan, 22, 'http', fn (): CartModel => $create->execute('cart', $alan, [
+        $abandoned = $this->step($alan, 22, 'web', fn (): CartModel => $create->execute('cart', $alan, [
             'label' => 'Spare cylinders',
         ], $purchasing));
-        $this->lines($alan, 22, 'http', $abandoned, [['CY-030', 10], ['KP-210', 2]]);
+        $this->lines($alan, 22, 'web', $abandoned, [['CY-030', 10], ['KP-210', 2]]);
         $this->step($alan, 20, 'code', fn () => $transition->execute($abandoned, CartStatus::Abandoned));
 
-        $stale = $this->step($margaret, 48, 'http', fn (): CartModel => $create->execute('cart', $margaret, [
+        $stale = $this->step($margaret, 48, 'web', fn (): CartModel => $create->execute('cart', $margaret, [
             'label' => 'Fire door audit fixes',
         ], $facilities));
-        $this->lines($margaret, 47, 'http', $stale, [['DC-400', 8], ['KP-210', 8], ['HG-020', 8]]);
+        $this->lines($margaret, 47, 'web', $stale, [['DC-400', 8], ['KP-210', 8], ['HG-020', 8]]);
 
         // Ken shops on his own, through an agent.
         $home = $this->step($ken, 1, 'mcp', fn (): CartModel => $create->execute('cart', $ken, ['label' => 'Home office']));
         $this->lines($ken, 1, 'mcp', $home, [['SL-399', 1], ['DS-050', 2]]);
 
         // The demo user's own cart.
-        $own = $this->step($admin, 0, 'http', fn (): CartModel => $create->execute('cart', $admin, ['label' => 'Showroom samples'], $sales));
-        $this->lines($admin, 0, 'http', $own, [['LV-100', 1], ['LV-100', 1, ['finish' => 'brass']], ['KP-210', 1]]);
+        $own = $this->step($admin, 0, 'web', fn (): CartModel => $create->execute('cart', $admin, ['label' => 'Showroom samples'], $sales));
+        $this->lines($admin, 0, 'web', $own, [['LV-100', 1], ['LV-100', 1, ['finish' => 'brass']], ['KP-210', 1]]);
 
         // Quotes. The clinic quote started as Ada's cart, retyped in place,
         // and waits on the demo user's approval.
-        $clinicCart = $this->step($ada, 9, 'http', fn (): CartModel => $create->execute('cart', $ada, [
+        $clinicCart = $this->step($ada, 9, 'web', fn (): CartModel => $create->execute('cart', $ada, [
             'label' => 'Riverside clinic access control',
             'meta' => ['customer' => 'Riverside Clinic', 'po_number' => 'RC-2210'],
         ], $sales));
-        $this->lines($ada, 9, 'http', $clinicCart, [['CR-480', 6], ['EX-900', 3], ['SL-399', 4]]);
-        $clinic = $this->step($ada, 8, 'http', fn (): CartModel => $convert->execute($clinicCart, 'quote', copy: false));
+        $this->lines($ada, 9, 'web', $clinicCart, [['CR-480', 6], ['EX-900', 3], ['SL-399', 4]]);
+        $clinic = $this->step($ada, 8, 'web', fn (): CartModel => $convert->execute($clinicCart, 'quote', copy: false));
         $this->custom($ada, 8, $clinic, 'Installation labour (2 technicians, 3 days)', 288000);
-        $this->step($ada, 8, 'http', fn () => $share->execute($clinic, $grace, 'contributor'));
-        $this->step($ada, 8, 'http', fn () => $share->execute($clinic, $admin, 'approver'));
-        $this->step($ada, 8, 'http', fn () => $share->execute($clinic, $operations, 'reader'));
-        $this->step($grace, 7, 'http', fn () => app(UpdateLineAction::class)->execute(
+        $this->step($ada, 8, 'web', fn () => $share->execute($clinic, $grace, 'contributor'));
+        $this->step($ada, 8, 'web', fn () => $share->execute($clinic, $admin, 'approver'));
+        $this->step($ada, 8, 'web', fn () => $share->execute($clinic, $operations, 'reader'));
+        $this->step($grace, 7, 'web', fn () => app(UpdateLineAction::class)->execute(
             $clinic->lines()->where('quantity', 4)->firstOrFail(),
             5,
         ));
-        $this->step($grace, 6, 'http', fn () => $transition->execute($clinic, QuoteStatus::AwaitingApproval));
+        $this->step($grace, 6, 'web', fn () => $transition->execute($clinic, QuoteStatus::AwaitingApproval));
 
         // Approved and sent; the customer has yet to answer.
         $school = $this->quote($grace, 15, $sales, 'Northside school lockdown kit', ['customer' => 'Northside School'], [
             ['KP-210', 30], ['DC-400', 30], ['EX-900', 6],
         ]);
         $this->custom($grace, 15, $school, 'Engraved room plates', 3600, 30, $this->products['EP-000']);
-        $this->step($grace, 14, 'http', fn () => $share->execute($school, $ada, 'approver'));
-        $this->step($grace, 14, 'http', fn () => $transition->execute($school, QuoteStatus::AwaitingApproval));
-        $this->step($ada, 13, 'http', fn () => $transition->execute($school, QuoteStatus::Approved));
-        $this->step($grace, 13, 'http', fn () => $transition->execute($school, QuoteStatus::Sent));
+        $this->step($grace, 14, 'web', fn () => $share->execute($school, $ada, 'approver'));
+        $this->step($grace, 14, 'web', fn () => $transition->execute($school, QuoteStatus::AwaitingApproval));
+        $this->step($ada, 13, 'web', fn () => $transition->execute($school, QuoteStatus::Approved));
+        $this->step($grace, 13, 'web', fn () => $transition->execute($school, QuoteStatus::Sent));
 
         // Rejected once, revised, and back in draft.
         $plant = $this->quote($alan, 10, $purchasing, 'Plant 3 badge readers', ['customer' => 'Globex Plant 3'], [
             ['CR-480', 12], ['CY-030', 12],
         ]);
-        $this->step($alan, 10, 'http', fn () => $share->execute($plant, $margaret, 'approver'));
-        $this->step($alan, 9, 'http', fn () => $transition->execute($plant, QuoteStatus::AwaitingApproval));
-        $this->step($margaret, 8, 'http', fn () => $transition->execute($plant, QuoteStatus::Rejected));
-        $this->step($alan, 7, 'http', fn () => $transition->execute($plant, QuoteStatus::Draft));
-        $this->step($alan, 7, 'http', fn () => app(RemoveLineAction::class)->execute($plant->lines()->firstOrFail()));
-        $this->lines($alan, 7, 'http', $plant, [['CR-480', 8]]);
-        $this->step($alan, 7, 'http', fn () => $update->execute($plant, ['meta' => ['customer' => 'Globex Plant 3', 'revision' => 2]]));
+        $this->step($alan, 10, 'web', fn () => $share->execute($plant, $margaret, 'approver'));
+        $this->step($alan, 9, 'web', fn () => $transition->execute($plant, QuoteStatus::AwaitingApproval));
+        $this->step($margaret, 8, 'web', fn () => $transition->execute($plant, QuoteStatus::Rejected));
+        $this->step($alan, 7, 'web', fn () => $transition->execute($plant, QuoteStatus::Draft));
+        $this->step($alan, 7, 'web', fn () => app(RemoveLineAction::class)->execute($plant->lines()->firstOrFail()));
+        $this->lines($alan, 7, 'web', $plant, [['CR-480', 8]]);
+        $this->step($alan, 7, 'web', fn () => $update->execute($plant, ['meta' => ['customer' => 'Globex Plant 3', 'revision' => 2]]));
 
         // Accepted, then copied into an order Alan has yet to pay for.
         $offices = $this->quote($margaret, 30, $facilities, 'Regional offices rekey', ['customer' => 'Globex', 'po_number' => 'GX-7731'], [
             ['CY-030', 40], ['LV-100', 20],
         ]);
         $this->custom($margaret, 30, $offices, 'Master key system design', 45000);
-        $this->step($margaret, 29, 'http', fn () => $transition->execute($offices, QuoteStatus::AwaitingApproval));
-        $this->step($margaret, 29, 'http', fn () => $transition->execute($offices, QuoteStatus::Approved));
-        $this->step($margaret, 28, 'http', fn () => $transition->execute($offices, QuoteStatus::Sent));
-        $this->step($margaret, 21, 'http', fn () => $transition->execute($offices, QuoteStatus::Accepted));
-        $officesOrder = $this->step($margaret, 21, 'http', fn (): CartModel => $convert->execute($offices, 'order'));
-        $this->step($margaret, 21, 'http', fn () => $share->execute($officesOrder, $alan, 'buyer'));
-        $this->step($margaret, 21, 'http', fn () => $visibility->execute($officesOrder, Visibility::Boundary));
+        $this->step($margaret, 29, 'web', fn () => $transition->execute($offices, QuoteStatus::AwaitingApproval));
+        $this->step($margaret, 29, 'web', fn () => $transition->execute($offices, QuoteStatus::Approved));
+        $this->step($margaret, 28, 'web', fn () => $transition->execute($offices, QuoteStatus::Sent));
+        $this->step($margaret, 21, 'web', fn () => $transition->execute($offices, QuoteStatus::Accepted));
+        $officesOrder = $this->step($margaret, 21, 'web', fn (): CartModel => $convert->execute($offices, 'order'));
+        $this->step($margaret, 21, 'web', fn () => $share->execute($officesOrder, $alan, 'buyer'));
+        $this->step($margaret, 21, 'web', fn () => $visibility->execute($officesOrder, Visibility::Boundary));
 
         // Declined by the customer.
         $gym = $this->quote($ada, 25, $sales, 'Downtown gym lockers', ['customer' => 'Downtown Gym'], [['KP-210', 60]]);
-        $this->step($ada, 25, 'http', fn () => $transition->execute($gym, QuoteStatus::AwaitingApproval));
-        $this->step($admin, 24, 'http', fn () => $transition->execute($gym, QuoteStatus::Approved));
-        $this->step($ada, 24, 'http', fn () => $transition->execute($gym, QuoteStatus::Sent));
-        $this->step($ada, 18, 'http', fn () => $transition->execute($gym, QuoteStatus::Declined));
+        $this->step($ada, 25, 'web', fn () => $transition->execute($gym, QuoteStatus::AwaitingApproval));
+        $this->step($admin, 24, 'web', fn () => $transition->execute($gym, QuoteStatus::Approved));
+        $this->step($ada, 24, 'web', fn () => $transition->execute($gym, QuoteStatus::Sent));
+        $this->step($ada, 18, 'web', fn () => $transition->execute($gym, QuoteStatus::Declined));
 
         // Sent and never answered, so it has expired.
         $hotel = $this->quote($grace, 75, $sales, 'Harbour hotel refit', ['customer' => 'Harbour Hotel'], [['SL-399', 80], ['DS-050', 80]]);
-        $this->step($grace, 74, 'http', fn () => $transition->execute($hotel, QuoteStatus::AwaitingApproval));
-        $this->step($ada, 74, 'http', fn () => $transition->execute($hotel, QuoteStatus::Approved));
-        $this->step($grace, 73, 'http', fn () => $transition->execute($hotel, QuoteStatus::Sent));
+        $this->step($grace, 74, 'web', fn () => $transition->execute($hotel, QuoteStatus::AwaitingApproval));
+        $this->step($ada, 74, 'web', fn () => $transition->execute($hotel, QuoteStatus::Approved));
+        $this->step($grace, 73, 'web', fn () => $transition->execute($hotel, QuoteStatus::Sent));
 
         // Accepted and retyped in place as an order, which was refunded.
         $kiosk = $this->quote($linus, 50, $operations, 'Visitor kiosk doors', ['customer' => 'Acme visitor centre'], [['EX-900', 2], ['CR-480', 2]]);
-        $this->step($linus, 49, 'http', fn () => $transition->execute($kiosk, QuoteStatus::AwaitingApproval));
-        $this->step($ada, 49, 'http', fn () => $transition->execute($kiosk, QuoteStatus::Approved));
-        $this->step($linus, 48, 'http', fn () => $transition->execute($kiosk, QuoteStatus::Sent));
-        $this->step($linus, 46, 'http', fn () => $transition->execute($kiosk, QuoteStatus::Accepted));
-        $kioskOrder = $this->step($linus, 46, 'http', fn (): CartModel => $convert->execute($kiosk, 'order', copy: false));
-        $this->step($linus, 45, 'http', fn () => $transition->execute($kioskOrder, OrderStatus::Paid));
-        $this->step($admin, 31, 'http', fn () => $transition->execute($kioskOrder, OrderStatus::Refunded));
+        $this->step($linus, 49, 'web', fn () => $transition->execute($kiosk, QuoteStatus::AwaitingApproval));
+        $this->step($ada, 49, 'web', fn () => $transition->execute($kiosk, QuoteStatus::Approved));
+        $this->step($linus, 48, 'web', fn () => $transition->execute($kiosk, QuoteStatus::Sent));
+        $this->step($linus, 46, 'web', fn () => $transition->execute($kiosk, QuoteStatus::Accepted));
+        $kioskOrder = $this->step($linus, 46, 'web', fn (): CartModel => $convert->execute($kiosk, 'order', copy: false));
+        $this->step($linus, 45, 'web', fn () => $transition->execute($kioskOrder, OrderStatus::Paid));
+        $this->step($admin, 31, 'web', fn () => $transition->execute($kioskOrder, OrderStatus::Refunded));
 
         // An order cancelled before payment.
-        $garage = $this->step($ken, 16, 'http', fn (): CartModel => $create->execute('order', $ken, ['label' => 'Garage side door']));
-        $this->lines($ken, 16, 'http', $garage, [['LV-100', 1], ['DC-400', 1]]);
-        $this->step($ken, 15, 'http', fn () => $transition->execute($garage, OrderStatus::Cancelled));
+        $garage = $this->step($ken, 16, 'web', fn (): CartModel => $create->execute('order', $ken, ['label' => 'Garage side door']));
+        $this->lines($ken, 16, 'web', $garage, [['LV-100', 1], ['DC-400', 1]]);
+        $this->step($ken, 15, 'web', fn () => $transition->execute($garage, OrderStatus::Cancelled));
 
         // Wishlists: one shared with the team, one open to the whole
         // organization, one private, and one that became a cart.
-        $wishes = $this->step($grace, 20, 'http', fn (): CartModel => $create->execute('wishlist', $grace, ['label' => 'Showroom wishlist'], $sales));
-        $this->lines($grace, 20, 'http', $wishes, [['SL-399', 2], ['CR-480', 1], ['LV-100', 4, ['finish' => 'brass']]]);
-        $this->step($grace, 19, 'http', fn () => $share->execute($wishes, $sales, 'viewer'));
+        $wishes = $this->step($grace, 20, 'web', fn (): CartModel => $create->execute('wishlist', $grace, ['label' => 'Showroom wishlist'], $sales));
+        $this->lines($grace, 20, 'web', $wishes, [['SL-399', 2], ['CR-480', 1], ['LV-100', 4, ['finish' => 'brass']]]);
+        $this->step($grace, 19, 'web', fn () => $share->execute($wishes, $sales, 'viewer'));
 
-        $standards = $this->step($margaret, 12, 'http', fn (): CartModel => $create->execute('wishlist', $margaret, [
+        $standards = $this->step($margaret, 12, 'web', fn (): CartModel => $create->execute('wishlist', $margaret, [
             'label' => 'Globex approved hardware',
             'meta' => ['department' => 'Facilities'],
         ], $facilities));
-        $this->lines($margaret, 12, 'http', $standards, [['LV-100', 1], ['CY-030', 1], ['DC-400', 1], ['EX-900', 1]]);
-        $this->step($margaret, 12, 'http', fn () => $visibility->execute($standards, Visibility::Boundary));
+        $this->lines($margaret, 12, 'web', $standards, [['LV-100', 1], ['CY-030', 1], ['DC-400', 1], ['EX-900', 1]]);
+        $this->step($margaret, 12, 'web', fn () => $visibility->execute($standards, Visibility::Boundary));
 
         $someday = $this->step($ken, 6, 'mcp', fn (): CartModel => $create->execute('wishlist', $ken, ['label' => 'Someday']));
         $this->lines($ken, 6, 'mcp', $someday, [['CR-480', 1], ['SL-399', 2]]);
 
-        $lab = $this->step($alan, 8, 'http', fn (): CartModel => $create->execute('wishlist', $alan, ['label' => 'Lab upgrades'], $purchasing));
-        $this->lines($alan, 8, 'http', $lab, [['KP-210', 4], ['SL-399', 1]]);
-        $this->step($alan, 2, 'http', fn (): CartModel => $convert->execute($lab, 'cart'));
+        $lab = $this->step($alan, 8, 'web', fn (): CartModel => $create->execute('wishlist', $alan, ['label' => 'Lab upgrades'], $purchasing));
+        $this->lines($alan, 8, 'web', $lab, [['KP-210', 4], ['SL-399', 1]]);
+        $this->step($alan, 2, 'web', fn (): CartModel => $convert->execute($lab, 'cart'));
     }
 
     private function user(string $name, string $email): User
@@ -294,12 +294,12 @@ class DatabaseSeeder extends Seeder
      */
     private function quote(User $owner, int $daysAgo, Team $team, string $label, array $meta, array $lines): CartModel
     {
-        $quote = $this->step($owner, $daysAgo, 'http', fn (): CartModel => app(CreateCartAction::class)->execute('quote', $owner, [
+        $quote = $this->step($owner, $daysAgo, 'web', fn (): CartModel => app(CreateCartAction::class)->execute('quote', $owner, [
             'label' => $label,
             'meta' => $meta,
         ], $team));
 
-        $this->lines($owner, $daysAgo, 'http', $quote, $lines);
+        $this->lines($owner, $daysAgo, 'web', $quote, $lines);
 
         return $quote;
     }
@@ -324,7 +324,7 @@ class DatabaseSeeder extends Seeder
      */
     private function custom(User $actor, int $daysAgo, CartModel $cart, string $description, int $unitPrice, int $quantity = 1, ?Product $product = null): void
     {
-        $this->step($actor, $daysAgo, 'http', fn () => app(AddLinesAction::class)->execute($cart, [[
+        $this->step($actor, $daysAgo, 'web', fn () => app(AddLinesAction::class)->execute($cart, [[
             'purchasable' => $product,
             'quantity' => $quantity,
             'meta' => ['description' => $description],

@@ -24,7 +24,8 @@ A cart's `source` is the surface it was created through, as refactor-circus/keys
 
 | Source | When |
 | --- | --- |
-| `http` | The JSON API (any `polycart.*` route), including a front end built on it such as Atrium v2 |
+| `web` | The JSON API (any `polycart.*` route) from a browser Passport signed in with its `CreateFreshApiToken` cookie, Atrium among them |
+| `api` | The JSON API with a Passport access token, or with no one signed in |
 | `mcp` | The MCP server |
 | `cortex` | A Cortex agent calling a cart tool. See [Cortex](cortex.md). |
 | `cli` | A console command or queued job, outside any of the above |
@@ -67,7 +68,7 @@ Keen records every change made through Polycart's actions as an entry with sourc
 | `action` | What happened, as `noun.verb`: `line.added`, `cart.transitioned`, `carts.merged` |
 | `subject` | The cart the entry is about, labelled with its `label` or id |
 | `actor` | The signed-in user, when there is one |
-| `surface` | `http`, `mcp`, `cortex`, `cli`, `code` or yours |
+| `surface` | `web`, `api`, `mcp`, `cortex`, `cli`, `code` or yours |
 | `changes` | The cart's fields that changed, as `[old, new]` |
 | `context` | Details of the change, such as the line and quantity |
 
@@ -145,4 +146,4 @@ Polycart used to keep its own activity log. It is replaced by Keen:
 - `polycart_cart_activities` is no longer created, and the `sources` column on `polycart_carts` is gone from new installs. Existing installs keep both, untouched and unused; drop them when you no longer need the old entries.
 - `$cart->activities`, `CartActivityModel`, the `Activity` and `CartSource` enums, `SourceContext`, the `CartSource` middleware, `CartModel::scopeTouchedBy()` and the `touched_by` filter are removed.
 - `GET /polycart/carts/{cart}/activity` and the `list-cart-activity` tool are removed in favour of `GET /polycart/history?subject_type=...&subject_id=...` and `list-polycart-history-tool`.
-- The JSON API's source is now `http` (was `api`), and work outside every surface is `cli` or `code` (was `polycart.default_source`, which is removed).
+- The JSON API's source is `api` with a Passport access token and `web` from a browser signed in by Passport's cookie, and work outside every surface is `cli` or `code` (was `polycart.default_source`, which is removed).
