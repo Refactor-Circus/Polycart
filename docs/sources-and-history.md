@@ -3,7 +3,7 @@
 Polycart keeps two kinds of record about a cart:
 
 - **`source`** on the cart: the surface it was created through, or last converted through.
-- **Its history**, kept by [refactor-circus/keen](https://github.com/Refactor-Circus/Keen), the audit log every Refactor Circus package shares: one entry per change, with who made it, through which surface, what changed and why. Polycart keeps no history of its own; without Keen installed, carts keep none.
+- **Its history**, kept by [refactor-circus/keen](https://github.com/Refactor-Circus/Keen), the audit log every Refactor Circus package shares: one entry per change, with who made it, through which surface, what changed and why. Polycart keeps no history of its own; Keen is installed with Polycart, and keeps and serves it.
 
 This guide covers:
 
@@ -15,6 +15,7 @@ This guide covers:
 - [Recording your own events](#recording-your-own-events)
 - [Reading history](#reading-history)
 - [In a front end](#in-a-front-end)
+- [Upgrading from 2.x](#upgrading-from-2x)
 - [Upgrading from the activity log](#upgrading-from-the-activity-log)
 
 ## Sources
@@ -59,7 +60,7 @@ API and MCP callers cannot choose a source; it always names the surface they use
 
 ## History
 
-With refactor-circus/keen installed, every change made through Polycart's actions is recorded as an entry with source `polycart`:
+Keen records every change made through Polycart's actions as an entry with source `polycart`, while `polycart.audit.enabled` is on (the default; `POLYCART_AUDIT_ENABLED`):
 
 | Field | Meaning |
 | --- | --- |
@@ -92,7 +93,7 @@ Every action Polycart takes announces itself through its action events, and Keen
 | `cart.unshared` | A member is removed | the cart | `member_type`, `member_id` |
 | `visibility.changed` | Visibility changes | the cart | `from`, `to` |
 
-The line, sharing, merge and conversion events implement `RefactorCircus\Keystone\Audit\Contracts\Auditable` to name the cart as their subject. Carts and lines are labelled through Keystone's `AuditHooks`.
+The line, sharing, merge and conversion events implement Keen's `RefactorCircus\Keen\Audit\Contracts\Auditable` to name the cart as their subject. Carts and lines are labelled through Keen's `RefactorCircus\Keen\Audit\AuditHooks`: a cart by its `label` (or id), a custom line by its `meta.description` (or id), any other line as `{Purchasable} #{id}`. The labels are registered only while Polycart audits (`Keen::audits('polycart')`).
 
 ## Where a cart came from
 
@@ -110,19 +111,32 @@ Keen::record('cart.exported')->source('polycart')->on($cart)->with(['reference' 
 
 ## Reading history
 
+Keen serves Polycart's history on Polycart's own surfaces, so Polycart declares no history route or tool of its own:
+
 | Surface | Read |
 | --- | --- |
-| JSON API | `GET /polycart/history?subject_type=...&subject_id=...` (named `polycart.history.index`), filterable by `action`, cursor paginated |
-| MCP | `list-polycart-history-tool` with the same arguments |
+| JSON API | `GET /polycart/history?subject_type=...&subject_id=...` (named `polycart.history.index`, behind `polycart.routes.middleware`), filterable by `action`, cursor paginated |
+| MCP | `list-polycart-history-tool` on Polycart's MCP server, with the same arguments |
 | Keen | Its own API and MCP tools, across every package |
 
-`subject_type` is the cart's morph class (`$cart->getMorphClass()`). Reading one cart's history needs `view` on that cart; reading the whole of Polycart's needs the `viewAuditLog` Gate ability when your application defines it. Both answer "not installed" until an audit log is.
+`subject_type` is the cart's morph class (`$cart->getMorphClass()`). Polycart decides who reads it, with the rule it registers through `Keen::authorizeHistory('polycart', ...)`:
+
+- A guest is refused.
+- One cart's history needs `view` on that cart (its policy); a deleted cart's, `viewAny` on the cart model.
+- Polycart's whole history needs the `polycart.audit.view` ability (granted to `admin`; see [Roles and permissions](roles-and-permissions.md#polycart-abilities)).
+- With `polycart.authorization.enabled` off, every signed-in user may read it.
+
+With `polycart.audit.enabled` off, the route answers 404 and the tool is not offered. Keen's `keen.history` config turns the history routes or tools off for every package.
 
 Carts can still be listed by source: `CartModel::query()->fromSource('mcp')`, `GET /polycart/carts?source=mcp`, or `list-carts {source}`.
 
 ## In a front end
 
 Polycart ships no PHP UI. A front end, such as Atrium v2 with Polycart's Atrium module, shows a cart's `source` from the cart payload and its history from `GET /polycart/history?subject_type=...&subject_id=...`, through the OpenAPI document and the TypeScript client (see the README's "OpenAPI and the TypeScript client"). That needs `polycart.routes.enabled` on, behind your auth middleware, and the history route answers only while Polycart audits.
+
+## Upgrading from 2.x
+
+Polycart 2.x served the history route and tool itself, through Keystone. In 3.0 Keen serves them under the same path, route name and tool name, and Polycart's own history tool class is gone. The whole history now needs `polycart.audit.view`. See [UPGRADE.md](../UPGRADE.md).
 
 ## Upgrading from the activity log
 

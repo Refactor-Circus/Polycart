@@ -106,6 +106,120 @@ it('describes no Atrium plugin in the docs', function (string $file): void {
     expect([...$found, ...$screenKeys[0]])->toBe([]);
 })->with(packageDocs());
 
+it('names none of the Keystone 2 history and Cortex helpers in the docs', function (): void {
+    $removed = ['registerCortex', 'loadHistoryRoutes', 'CortexIntegration', 'Keystone\Audit', 'ListPolycartHistoryTool', 'withoutHistory'];
+
+    $offenders = [];
+
+    foreach (packageDocs() as $file) {
+        $contents = docsContents($file);
+
+        foreach ($removed as $needle) {
+            if (str_contains($contents, $needle)) {
+                $offenders[] = $file.': '.$needle;
+            }
+        }
+    }
+
+    expect($offenders)->toBe([])
+        ->and(file_exists(docsPath('src/Mcp/Tools/ListPolycartHistoryTool.php')))->toBeFalse();
+});
+
+it('says Keen is installed with Polycart and serves its history, and Cortex pulls Polycart itself', function (): void {
+    $readme = docsContents('README.md');
+
+    expect($readme)
+        ->toContain('installed with Polycart')
+        ->toContain('polycart.audit.view')
+        ->toContain('pulls Polycart')
+        ->not->toContain('Without Keen');
+
+    expect(docsContents('docs/cortex.md'))
+        ->toContain('pulls Polycart')
+        ->not->toContain('Cortex is optional');
+
+    expect(docsContents('docs/sources-and-history.md'))
+        ->toContain('RefactorCircus\Keen\Audit\Contracts\Auditable')
+        ->toContain('RefactorCircus\Keen\Audit\AuditHooks')
+        ->toContain('polycart.audit.view')
+        ->not->toContain('without Keen installed');
+
+    expect(docsContents('docs/roles-and-permissions.md'))->toContain('| `polycart.audit.view` |');
+
+    expect(docsContents('resources/boost/skills/polycart-development/SKILL.md'))
+        ->toContain('installed with Polycart')
+        ->toContain('polycart.audit.view')
+        ->not->toContain('Without Keen');
+
+    expect(docsContents('AGENTS.md'))
+        ->toContain('RefactorCircus\Keen\Audit\Contracts\Auditable')
+        ->toContain('Keen::audits()')
+        ->not->toContain('Package::audits()');
+});
+
+it('says in the config banners that Keen serves the history and Cortex pulls the package', function (): void {
+    $config = docsContents('config/polycart.php');
+
+    $audit = preg_match('/\| Audit\n.*?\*\//s', $config, $matches) === 1 ? $matches[0] : '';
+    $cortex = preg_match('/\| Cortex\n.*?\*\//s', $config, $matches) === 1 ? $matches[0] : '';
+
+    expect($audit)
+        ->toContain('Keen')
+        ->toContain('installed with Polycart')
+        ->toContain('GET /polycart/history')
+        ->toContain('list-polycart-history-tool')
+        ->toContain('polycart.audit.view')
+        ->and($cortex)
+        ->toContain('pulls')
+        ->not->toContain('is registered with it');
+});
+
+it('has an Unreleased CHANGELOG section for v3.0.0', function (): void {
+    $changelog = docsContents('CHANGELOG.md');
+
+    $section = preg_match('/^## \[Unreleased\].*?(?=^## \[)/ms', $changelog, $matches) === 1 ? $matches[0] : '';
+
+    expect($section)
+        ->toContain('To be released as v3.0.0')
+        ->toContain('### Breaking')
+        ->toContain('### Changed')
+        ->toContain('`^3.0`')
+        ->toContain('ListPolycartHistoryTool')
+        ->toContain('polycart.audit.view')
+        ->toContain('routes.middleware');
+});
+
+it('has an UPGRADE guide from 2.x to 3.0', function (): void {
+    $upgrade = docsContents('UPGRADE.md');
+
+    expect($upgrade)
+        ->toContain('## Upgrading to 3.0 from 2.x')
+        ->toContain('refactor-circus/keystone')
+        ->toContain('refactor-circus/keen')
+        ->toContain('php artisan migrate')
+        ->toContain('GET /polycart/history')
+        ->toContain('list-polycart-history-tool')
+        ->toContain('ListPolycartHistoryTool')
+        ->toContain('keen.history')
+        ->toContain('polycart.audit.view')
+        ->toContain('guardian:sync-permissions')
+        ->toContain('`view` policy')
+        ->toContain('POLYCART_CORTEX_ENABLED=false')
+        ->toContain('routes.middleware');
+});
+
+it('logs requiring Keen against the dependencies standard', function (): void {
+    $rows = array_values(array_filter(
+        explode("\n", docsContents('docs/agent/standards-feedback.md')),
+        fn (string $line): bool => str_contains($line, '| architecture/dependencies |') && str_contains($line, 'refactor-circus/keen'),
+    ));
+
+    expect($rows)->toHaveCount(1)
+        ->and($rows[0])
+        ->toContain('2026-12-09')
+        ->toContain('Standards PR #4');
+});
+
 it('keeps CLAUDE.md and AGENTS.md identical', function (): void {
     expect(docsContents('CLAUDE.md'))->toBe(docsContents('AGENTS.md'));
 });

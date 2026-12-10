@@ -240,7 +240,7 @@ With `polycart.authorization.enabled` on, which is the default, each call is che
 | Convert | `POST .../convert` | `convert-cart` | `conversionAbility($to)` |
 | Merge | `POST .../merge` | `merge-carts` | `update` on **both** carts |
 | Members | `.../members` | `list-members`, `share-cart`, `unshare-cart` | `viewAny` and `create` on `CartMemberModel` for the cart, `delete` on the member |
-| History | `GET /history?subject_type=...&subject_id=...` | `list-polycart-history-tool` | `view` on the cart; Polycart's whole history needs the `viewAuditLog` Gate ability when defined |
+| History (served by Keen) | `GET /history?subject_type=...&subject_id=...` | `list-polycart-history-tool` | One cart's: `view` on the cart (`viewAny` on `CartModel` once it is deleted). Polycart's whole history (no subject): the `polycart.audit.view` ability. Guests are refused. |
 | Visibility | `.../visibility` | `set-visibility` | `share` |
 
 A failed check returns `403` over HTTP (`401` for a caller who is not signed in) and `Unauthorized.` over MCP. Turn `polycart.authorization.enabled` off only for trusted server-to-server callers.
@@ -285,6 +285,9 @@ Roles on a cart come from its type and reach only the carts someone is shared in
 | `viewAll` (lists, search and stats cover every cart) | `polycart.carts.view`, granted everywhere |
 | `viewTypes` | `polycart.cart-types.view` |
 | `viewStats` | `polycart.stats.view` |
+| Reading Polycart's whole history (the history rule, not a policy) | `polycart.audit.view` |
+
+`polycart.audit.view` is asked by the history rule Polycart registers with Keen (`Keen::authorizeHistory('polycart', ...)`), not by a policy: Keen serves `GET /history` and `list-polycart-history-tool`, and the rule lets one cart's history through on `view` for that cart, and the whole history only with `polycart.audit.view`. Like the cart abilities, it is granted to `admin` only by default.
 
 The README's [Permissions](../README.md#permissions) table lists who gets each by default.
 

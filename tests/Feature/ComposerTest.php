@@ -20,13 +20,29 @@ function composerSection(string $key): array
     return $section;
 }
 
-it('requires Keystone and no other suite package', function (): void {
-    $suite = array_values(array_filter(
-        array_keys(composerSection('require')),
+it('requires Keystone and Keen and no other suite package', function (): void {
+    $suite = array_filter(
+        composerSection('require'),
         fn (int|string $package): bool => str_starts_with((string) $package, 'refactor-circus/'),
-    ));
+        ARRAY_FILTER_USE_KEY,
+    );
 
-    expect($suite)->toBe(['refactor-circus/keystone']);
+    ksort($suite);
+
+    expect($suite)->toBe([
+        'refactor-circus/keen' => '^3.0',
+        'refactor-circus/keystone' => '^3.0',
+    ]);
+});
+
+it('suggests neither Keen nor Cortex', function (): void {
+    expect(composerSection('suggest'))
+        ->not->toHaveKey('refactor-circus/keen')
+        ->not->toHaveKey('refactor-circus/cortex');
+});
+
+it('aliases dev-main to 3.0.x-dev', function (): void {
+    expect(composerSection('extra')['branch-alias'] ?? null)->toBe(['dev-main' => '3.0.x-dev']);
 });
 
 it('names neither Atrium nor PennantPlus in any dependency list', function (string $section): void {
@@ -76,14 +92,14 @@ it('regenerates openapi.json and the client in client:generate', function (): vo
         ->and($steps[2])->toBe('npm --prefix client run generate');
 });
 
-it('requires Passport, the JSON API\'s default guard, and Keystone 2.1', function (): void {
+it('requires Passport, the JSON API\'s default guard, and Keystone 3', function (): void {
     expect(composerSection('require'))
         ->toHaveKey('laravel/passport', '^13.12')
-        ->toHaveKey('refactor-circus/keystone', '^2.1');
+        ->toHaveKey('refactor-circus/keystone', '^3.0');
 });
 
-it('builds against Cortex and Keen to test their integrations', function (): void {
+it('builds against Cortex 3 to test its integration, with Keen required rather than a dev dependency', function (): void {
     expect(composerSection('require-dev'))
-        ->toHaveKey('refactor-circus/cortex', '^2.1')
-        ->toHaveKey('refactor-circus/keen', '^2.1');
+        ->toHaveKey('refactor-circus/cortex', '^3.0')
+        ->not->toHaveKey('refactor-circus/keen');
 });

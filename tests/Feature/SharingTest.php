@@ -118,6 +118,9 @@ it('gives a shared team access to whoever is on it, from the next request', func
 });
 
 it('reads what an actor reaches once per request', function (): void {
+    // Only the role lookups' queries count, not Keen's audit entries.
+    config()->set('polycart.audit.enabled', false);
+
     $acme = organization();
     $sales = team($acme, 'Sales');
     $ann = person($sales);

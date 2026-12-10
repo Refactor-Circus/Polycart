@@ -8,7 +8,8 @@ use Laravel\Ai\AiServiceProvider;
 use RefactorCircus\Cortex\CortexServiceProvider;
 
 /**
- * The package with Cortex installed and loaded.
+ * The package with Cortex installed and loaded, beside Keen, which every
+ * suite gets from `TestCase`.
  */
 abstract class CortexTestCase extends TestCase
 {

@@ -45,6 +45,14 @@ it('defines every ability with a description and its default roles', function ()
     }
 });
 
+it('defines polycart.audit.view for the whole history, granted to admin only', function (): void {
+    $definition = app(Abilities::class)->all()['polycart.audit.view'] ?? null;
+
+    expect($definition)->not->toBeNull()
+        ->and($definition['description'] ?? '')->not->toBe('')
+        ->and($definition['grantTo'] ?? null)->toBe(['admin']);
+});
+
 it('denies other people\'s carts without an ability and allows each with it', function (string $method, string $ability, array $arguments): void {
     $cart = Polycart::create('order', $this->ann, scope: $this->sales);
 

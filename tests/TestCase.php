@@ -9,6 +9,7 @@ use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Laravel\Mcp\Server\McpServiceProvider;
 use Laravel\Passport\PassportServiceProvider;
 use Orchestra\Testbench\TestCase as Orchestra;
+use RefactorCircus\Keen\KeenServiceProvider;
 use RefactorCircus\Polycart\PolycartServiceProvider;
 use RefactorCircus\Polycart\Tests\Fixtures\Models\Organization;
 use RefactorCircus\Polycart\Tests\Fixtures\Models\Person;
@@ -38,8 +39,10 @@ abstract class TestCase extends Orchestra
     private static ?array $passportKeys = null;
 
     /**
-     * Polycart with laravel/mcp and laravel/passport, which a host gets
-     * through package discovery.
+     * Polycart with laravel/mcp, laravel/passport and refactor-circus/keen,
+     * which a host gets through package discovery, so cart changes land in
+     * the suite-wide audit log. Tests that count queries turn
+     * `polycart.audit.enabled` off.
      *
      * @return array<int, class-string>
      */
@@ -48,6 +51,7 @@ abstract class TestCase extends Orchestra
         return [
             PassportServiceProvider::class,
             McpServiceProvider::class,
+            KeenServiceProvider::class,
             PolycartServiceProvider::class,
         ];
     }
@@ -109,6 +113,7 @@ abstract class TestCase extends Orchestra
         $this->loadLaravelMigrations();
 
         $this->loadMigrationsFrom(dirname(__DIR__).'/database/migrations');
+        $this->loadMigrationsFrom(dirname(__DIR__).'/vendor/refactor-circus/keen/database/migrations');
         $this->loadMigrationsFrom(__DIR__.'/Fixtures/migrations');
     }
 

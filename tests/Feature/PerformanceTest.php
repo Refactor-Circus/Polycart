@@ -13,8 +13,13 @@ use RefactorCircus\Polycart\Support\Tables;
 /*
  * Query budgets: the paths that run once per line, member or cart must not
  * grow with how many there are. Each test measures the same path at two
- * sizes, or counts the queries a batch makes once.
+ * sizes, or counts the queries a batch makes once. Polycart's audit entries
+ * are Keen's queries, not these paths', so auditing is off.
  */
+
+beforeEach(function (): void {
+    config()->set('polycart.audit.enabled', false);
+});
 
 /**
  * The SQL of every query the callback runs a minute later, in a fresh

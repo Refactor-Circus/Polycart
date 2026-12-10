@@ -15,9 +15,6 @@ use RefactorCircus\Cortex\Domains\Tool\Actions\CreateToolDescriptionVersionActio
 use RefactorCircus\Cortex\Domains\Tool\Data\CreateToolDescriptionVersionData;
 use RefactorCircus\Cortex\Domains\Tool\Services\ToolRegistry;
 use RefactorCircus\Cortex\Facades\Cortex;
-use RefactorCircus\Keystone\Cortex\CortexIntegration;
-use RefactorCircus\Keystone\Mcp\Server;
-use RefactorCircus\Keystone\Packages\PackageRegistry;
 use RefactorCircus\Polycart\Domains\Cart\Mcp\Tools\ListCartsTool;
 use RefactorCircus\Polycart\Domains\Cart\Models\CartModel;
 use RefactorCircus\Polycart\Facades\Polycart;
@@ -34,29 +31,31 @@ it('registers the MCP server with Cortex', function (): void {
 it('offers every cart tool to Cortex agents', function (): void {
     $tools = app(ToolRegistry::class);
 
-    $names = array_map(fn (string $class): string => app($class)->name(), Server::withoutHistory(PolycartServer::TOOLS));
+    // Cortex namespaces every pulled tool by the package key.
+    $names = array_map(fn (string $class): string => 'polycart__'.app($class)->name(), PolycartServer::TOOLS);
 
-    // The history tool only while Polycart audits, and no audit log is installed here.
+    // Keen adds the history tool to the server while Polycart audits.
     expect(array_diff($names, $tools->names()))->toBe([])
-        ->and($tools->has('add-lines'))->toBeTrue()
-        ->and($tools->has('cart-stats'))->toBeTrue()
-        ->and($tools->has('list-polycart-history-tool'))->toBeFalse()
-        ->and(array_intersect($tools->names(), ['list-carts', 'share-cart', 'remove-lines']))->toHaveCount(3)
-        ->and($tools->get('create-cart'))->toBeInstanceOf(AgentTool::class);
+        ->and($tools->has('polycart__add-lines'))->toBeTrue()
+        ->and($tools->has('polycart__cart-stats'))->toBeTrue()
+        ->and($tools->has('polycart__list-polycart-history-tool'))->toBeTrue()
+        ->and(array_intersect($tools->names(), ['polycart__list-carts', 'polycart__share-cart', 'polycart__remove-lines']))->toHaveCount(3)
+        ->and($tools->has('add-lines'))->toBeFalse()
+        ->and($tools->get('polycart__create-cart'))->toBeInstanceOf(AgentTool::class);
 });
 
 it('tags the cart tools in Cortex', function (): void {
     $tools = app(ToolRegistry::class);
 
-    expect($tools->tagsFor('add-lines'))->toBe(['polycart'])
-        ->and(array_column($tools->all('polycart'), 'name'))->toContain('list-carts', 'convert-cart');
+    expect($tools->tagsFor('polycart__add-lines'))->toBe(['polycart'])
+        ->and(array_column($tools->all('polycart'), 'name'))->toContain('polycart__list-carts', 'polycart__convert-cart');
 });
 
 it('tags the cart tools with the tags in config', function (): void {
     config()->set('polycart.cortex.tags', ['sales', 'carts']);
     app()->forgetInstance(ToolRegistry::class);
 
-    expect(app(ToolRegistry::class)->tagsFor('show-cart'))->toBe(['carts', 'sales']);
+    expect(app(ToolRegistry::class)->tagsFor('polycart__show-cart'))->toBe(['carts', 'sales']);
 });
 
 it('offers only the tools listed in config', function (): void {
@@ -65,9 +64,9 @@ it('offers only the tools listed in config', function (): void {
 
     $tools = app(ToolRegistry::class);
 
-    expect($tools->has('list-carts'))->toBeTrue()
-        ->and($tools->has('show-cart'))->toBeTrue()
-        ->and($tools->has('add-lines'))->toBeFalse();
+    expect($tools->has('polycart__list-carts'))->toBeTrue()
+        ->and($tools->has('polycart__show-cart'))->toBeTrue()
+        ->and($tools->has('polycart__add-lines'))->toBeFalse();
 });
 
 it('serves the instructions published in Cortex', function (): void {
@@ -80,11 +79,11 @@ it('serves tool descriptions published in Cortex, to MCP clients and agents alik
     app(CreateToolDescriptionVersionAction::class)->execute('list-carts', new CreateToolDescriptionVersionData(content: 'Find carts for the signed-in customer.', publish: true));
 
     expect(app(ListCartsTool::class)->description())->toBe('Find carts for the signed-in customer.')
-        ->and(app(ToolRegistry::class)->get('list-carts')->description())->toBe('Find carts for the signed-in customer.');
+        ->and(app(ToolRegistry::class)->get('polycart__list-carts')->description())->toBe('Find carts for the signed-in customer.');
 });
 
 it('lets an agent run a cart tool, recording cortex as the source', function (): void {
-    $tool = Cortex::tools()->get('create-cart');
+    $tool = Cortex::tools()->get('polycart__create-cart');
 
     // What an agent run does around each call.
     $events = app('events');
@@ -101,7 +100,7 @@ it('lets an agent run a cart tool, recording cortex as the source', function ():
 });
 
 it('reports whether the integration is active', function (): void {
-    $integration = CortexIntegration::for(app(PackageRegistry::class)->get('polycart'));
+    $integration = Cortex::packages()->for('polycart');
 
     expect($integration->active())->toBeTrue();
 

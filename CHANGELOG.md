@@ -2,6 +2,25 @@
 
 ## [Unreleased](https://github.com/Refactor-Circus/Polycart/compare/v2.1.0...main)
 
+To be released as v3.0.0, with Keystone 3.0, Keen 3.0 and Cortex 3.0. Keystone keeps only generic helpers: the audit seams move to Keen, which Polycart now requires and which serves Polycart's history, and Cortex pulls Polycart on its own. See [UPGRADE.md](UPGRADE.md).
+
+### Breaking
+
+- `refactor-circus/keystone` is required at `^3.0`.
+- **Polycart requires `refactor-circus/keen` (`^3.0`).** Keen is installed with Polycart and is no longer suggested; run its migrations (`php artisan migrate`). Hosts also get Keen's own JSON API and MCP server.
+- **`ListPolycartHistoryTool` is removed**, with its `PolycartServer::TOOLS` entry. Keen adds `list-polycart-history-tool` to Polycart's MCP server under the same name.
+- **Reading Polycart's whole history needs the new `polycart.audit.view` ability** (`PolycartAbilities`, granted to `admin`). One cart's history needs `view` on the cart, a deleted cart's `viewAny`; guests are refused. Polycart registers this rule with `Keen::authorizeHistory('polycart', ...)`; 2.x let the whole history through to any signed-in user unless the application defined `viewAuditLog`.
+- **`polycart.routes.middleware` must be a list of strings**, such as `['api', 'auth:api']`. Keystone 3 ignores a single string or a keyed array and applies `['api', 'auth:api']` instead.
+- The audit seams Polycart uses are Keen's: the line, sharing, merge and conversion events implement `RefactorCircus\Keen\Audit\Contracts\Auditable`, and the cart and line labels are registered through `RefactorCircus\Keen\Audit\AuditHooks` while `Keen::audits('polycart')` is true.
+- `refactor-circus/cortex` is a dev dependency at `^3.0` and no longer suggested.
+
+### Changed
+
+- **History is served by Keen.** `GET /polycart/history` (`polycart.history.index`, behind `polycart.routes.middleware`) and `list-polycart-history-tool` keep their path, name, arguments and answers; Keen serves them, and its `keen.history` config can turn them off. With `polycart.audit.enabled` off the route answers 404 and the tool is not offered, as before.
+- **Cortex registration is automatic.** `PolycartServiceProvider` no longer registers with Cortex; Cortex 3 pulls Polycart from Keystone's package registry and reads `polycart.cortex` (`enabled`, `server`, `tools`, `tags`) as before. `POLYCART_CORTEX_ENABLED=false` opts out.
+- The `audit` and `cortex` config banners, the README, the guides (`docs/cortex.md`, `docs/sources-and-history.md`, `docs/roles-and-permissions.md`, `docs/adding-lines.md`), `CLAUDE.md` and the Boost skill describe Keen as installed with Polycart and serving the history, `polycart.audit.view`, and Cortex pulling Polycart.
+- The Composer branch alias is `3.0.x-dev`.
+
 ## [v2.1.0](https://github.com/Refactor-Circus/Polycart/compare/v2.0.0...v2.1.0) - 2026-12-09
 
 Atrium 2.1 rebuilds its front end on Nuxt 4, moves its shared module API to `2.0` and signs its API in through Laravel Passport. This release rebuilds Polycart's Atrium module against the Atrium 2.1 SDK and puts Polycart's JSON API and MCP route behind Passport's `auth:api` guard by default, so Atrium 2.1's page reaches them with the same cookie it uses for its own API.

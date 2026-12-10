@@ -1,0 +1,18 @@
+id: 2026-12-09-2222-polycart-v3-move-to-keystone-3-keen-3-an
+title: 'Polycart v3: move to Keystone 3, Keen 3 and Cortex 3'
+status: in-review
+pr: { number: 17, url: https://github.com/Refactor-Circus/Polycart/pull/17 }
+created: '2026-12-09 22:22'
+release: v3.0.0
+ticket: { provider: github, key: "#16", url: https://github.com/Refactor-Circus/Polycart/issues/16 }
+review_passes: 1
+standards:
+  refactor-circus/standards:
+    version: dev-main
+    reference: a5b675396232
+runs:
+  - workflow: ring-master-factory
+    run_id: wf_bea89947-ac7
+    result: approved
+    round: 2
+    date: 2026-12-09
