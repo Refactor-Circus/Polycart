@@ -1,12 +1,12 @@
 # Cortex
 
-When [`refactor-circus/cortex`](https://github.com/Refactor-Circus/cortex) is installed, Polycart connects its MCP server to it:
+When [`refactor-circus/cortex`](https://github.com/Refactor-Circus/cortex) is installed, it pulls Polycart from the suite's package registry and offers its MCP server to agents:
 
-- **Agents can manage carts.** Every Polycart MCP tool joins Cortex's tool registry under its own name (`list-carts`, `add-lines`, `convert-cart`, ...). Give an agent those tools, and it can list, build, share and convert carts.
+- **Agents can manage carts.** Every Polycart MCP tool joins Cortex's tool registry under its own name (`list-carts`, `add-lines`, `convert-cart`, ...). Give an agent those tools, and it can list, build, share and convert carts. While Polycart audits, Keen's `list-polycart-history-tool` on the same server is offered too.
 - **Instructions and descriptions can change without a deploy.** The Polycart server is registered with Cortex as `polycart`, so its instructions get Cortex's versioned, publishable overrides, and so does each tool's description. Published overrides are served both to MCP clients and to agents.
 - **Agent changes are traceable.** Anything an agent changes through a cart tool records `cortex` as its [source](sources-and-history.md), and as the surface of its audit entries.
 
-Cortex is optional. Without it, none of this runs, and nothing Cortex-related is loaded.
+Polycart does not require Cortex and calls nothing of it. Without Cortex, none of this runs.
 
 ## Setup
 
@@ -14,11 +14,11 @@ Cortex is optional. Without it, none of this runs, and nothing Cortex-related is
 composer require refactor-circus/cortex
 ```
 
-That is all: Polycart notices Cortex's service provider and registers itself. Configure it in `config/polycart.php`:
+That is all: Cortex finds Polycart in Keystone's package registry and registers its server and tools. Polycart's `config/polycart.php` section tells it how:
 
 ```php
 'cortex' => [
-    'enabled' => true,          // false leaves Cortex alone
+    'enabled' => true,          // false keeps Polycart away from Cortex (POLYCART_CORTEX_ENABLED)
     'server' => 'polycart',     // the server's name in Cortex
     'tools' => null,            // null for every tool, or a list of names
     'tags' => ['polycart'],     // the tags the tools are grouped under in Cortex
@@ -31,7 +31,7 @@ Offer agents a read-only subset:
 'tools' => ['list-cart-types', 'list-carts', 'show-cart', 'list-members', 'list-polycart-history-tool'],
 ```
 
-Registration is lazy. It happens the first time Cortex's registries are used, so a request that never touches Cortex does no extra work. A name that is already registered with Cortex, for example by your own config, is left alone.
+A server or tool name you registered with Cortex yourself, for example in Cortex's own config, keeps its registration: Cortex skips Polycart's and logs it.
 
 ## Giving an agent the cart tools
 
@@ -69,9 +69,9 @@ This is useful for fitting the tools to your business without forking the packag
 | An MCP client, directly | `mcp` |
 | A Cortex agent, through the same tool | `cortex` |
 
-refactor-circus/keystone's `CortexIntegration` registers the server and tools, tags and overrides, and enters the shared `cortex` surface for exactly as long as each cart tool runs. Keystone's MCP request then marks the call `mcp`; Polycart's `Mcp\Request` looks beneath that and keeps `cortex` for an agent's calls.
+Cortex registers the server and tools, tags and overrides, and enters the shared `cortex` surface for exactly as long as each cart tool runs. Keystone's MCP request then marks the call `mcp`; Polycart's `Mcp\Request` looks beneath that and keeps `cortex` for an agent's calls.
 
 ## Notes
 
 - **Requires a Cortex version that passes agent arguments to tool request classes.** Polycart's tools each take their own request class. Earlier Cortex versions called such tools with an empty request when an agent used them; Cortex now copies the arguments across, so the same tools work for MCP clients and agents.
-- **Name collisions:** tools are registered under their plain names. If another package registers the same name first, Polycart leaves it in place. Use `polycart.cortex.tools` to choose, or register your own under another name with `Cortex::tools()->register('cart-add-lines', AddLinesTool::class)`.
+- **Name collisions:** tools are registered under their plain names. If another package registers the same name first, Cortex leaves it in place. Use `polycart.cortex.tools` to choose, or register your own under another name with `Cortex::tools()->register('cart-add-lines', AddLinesTool::class)`.

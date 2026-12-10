@@ -273,7 +273,7 @@ Both need the `update` ability on the cart when `polycart.authorization.enabled`
 
 - **One transaction:** the pipeline runs in a single database transaction, and so does a batch. Nested transactions become savepoints.
 - **Events:** adding fires `LineAddingActionEvent` before the pipeline runs and `LineAddedActionEvent` (with `merged`) once it commits, and a batch wraps these in `LinesAdding`/`LinesAddedActionEvent`. Finish events wait for the commit, so listeners never hear about a line that was rolled back. See [Events](events.md).
-- **History:** with refactor-circus/keen installed, the audit log records `line.added` from the finish event, so a rolled-back add leaves no entry.
+- **History:** refactor-circus/keen, installed with Polycart, records `line.added` in the audit log from the finish event, so a rolled-back add leaves no entry.
 - **Expiry:** the cart's expiry is pushed back once the line is written.
 
 ## What the pipeline does not cover

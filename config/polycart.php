@@ -183,7 +183,8 @@ return [
     |
     | Whether the JSON API, the MCP tools and the UI built on them check
     | Polycart's policies and permissions (polycart.carts.*,
-    | polycart.cart-types.view, polycart.stats.view).
+    | polycart.cart-types.view, polycart.stats.view, and
+    | polycart.audit.view for the whole history).
     |
     | enabled: On by default (POLYCART_AUTHORIZATION_ENABLED). Every call
     |          acts as the signed-in user: it lists only the carts that user
@@ -227,15 +228,19 @@ return [
     | Audit
     |--------------------------------------------------------------------------
     |
-    | Polycart keeps no history of its own. With refactor-circus/keen
-    | installed, Keen records every change Polycart makes, and Polycart serves
-    | the history through its `GET /polycart/history` route and its history
-    | MCP tool. Without Keen neither exists.
+    | Polycart keeps no history of its own. refactor-circus/keen, the
+    | suite's audit log, is installed with Polycart: it records every change
+    | Polycart makes and serves the history, through the
+    | `GET /polycart/history` route (polycart.history.index, behind the JSON
+    | API's middleware above) and the `list-polycart-history-tool` MCP tool.
+    | Guests are refused; the whole history needs the polycart.audit.view
+    | ability, one cart's history `view` on that cart. Keen's `keen.history`
+    | config turns the route or tool off for every package.
     |
     | enabled: On by default (POLYCART_AUDIT_ENABLED). Set it to false to
-    |          keep Polycart out of the audit log even while Keen is
-    |          installed: Keen records nothing of Polycart's, and Polycart
-    |          offers no history.
+    |          keep Polycart out of the audit log: Keen records nothing of
+    |          Polycart's, the history route answers 404 and the history
+    |          tool is not offered.
     |
     */
 
@@ -248,12 +253,15 @@ return [
     | Cortex
     |--------------------------------------------------------------------------
     |
-    | When refactor-circus/cortex is installed, the MCP server is registered
-    | with it, so its instructions can be overridden, and the tools join its
-    | registry, so Cortex agents can manage carts.
+    | When refactor-circus/cortex is installed, it pulls the package itself:
+    | Polycart's MCP server joins Cortex's registry, so its instructions can
+    | be overridden, and so do its tools, so Cortex agents can manage carts.
+    | Polycart calls nothing of Cortex's; Cortex reads this section.
     |
-    | enabled: On by default (POLYCART_CORTEX_ENABLED); it does nothing
-    |          without Cortex installed.
+    | enabled: On by default (POLYCART_CORTEX_ENABLED); false keeps Polycart
+    |          away from Cortex's agents. It does nothing without Cortex
+    |          installed.
+    | server:  The server's name in Cortex.
     | tools:   null offers every tool; a list of tool names, such as
     |          ['list-carts', 'show-cart'], offers only those.
     | tags:    The tags the tools are grouped under in Cortex.

@@ -29,3 +29,33 @@ Move the code and tests to Keystone 3, Keen 3 and Cortex 3 (criteria 1-8, 13).
 ### Deviations
 
 - None from the standards. `architecture/dependencies` ("optional integrations kept out of require") is broken by requiring Keen, which the spec settles; group 2 adds that row to `standards-feedback.md` (criterion 12).
+
+## Group 2
+
+Docs, config banners, Boost skill, CHANGELOG and UPGRADE (criteria 9-13).
+
+### Files
+
+- `config/polycart.php`: the `audit` banner says Keen, installed with Polycart, records the changes and serves `GET /polycart/history` and `list-polycart-history-tool`, guests refused, the whole history behind `polycart.audit.view` and one cart's behind `view`, `keen.history` for turning them off, and audit off means no entries, a 404 and no tool. The `cortex` banner says Cortex pulls the package itself and reads the section, false opts out; it also documents `server`. The `authorization` banner lists `polycart.audit.view`. Keys and values unchanged.
+- `README.md`: Installation says Keen is installed with Polycart and `migrate` runs its migrations; the Permissions table lists `polycart.audit.view`; the `/history` row, the MCP tool list and "Sources and history" say Keen serves the history and who may read it; "Cortex" says Cortex pulls Polycart from the package registry and names `POLYCART_CORTEX_ENABLED=false`; the package layout drops Keystone's Cortex integration, the history tool and `AuditTrail`, and names Keen's `Auditable`, `AuditHooks` and `Keen::authorizeHistory()`.
+- `docs/cortex.md`: Cortex pulls Polycart from the registry (no "Cortex is optional"/lazy registration from Polycart); Sources names Cortex instead of Keystone's integration; collisions are left in place by Cortex.
+- `docs/sources-and-history.md`: Keen installed with Polycart; Keen's `Auditable` and `AuditHooks` with the labels; "Reading history" gives Polycart's rule (guest, `view`/`viewAny`, `polycart.audit.view`, authorization off) and `keen.history`; a short "Upgrading from 2.x" section pointing to `UPGRADE.md`.
+- `docs/roles-and-permissions.md`: the History row (served by Keen; one cart's `view`, deleted cart's `viewAny`, whole history `polycart.audit.view`) and `polycart.audit.view` in the Polycart abilities table, with a note that the history rule, not a policy, asks it.
+- `docs/adding-lines.md`: the history bullet says Keen is installed with Polycart.
+- `CLAUDE.md` (a symlink to `AGENTS.md`, so the edits are in `AGENTS.md`): base helpers no longer include Cortex or the history route; Keystone class list drops `Cortex\CortexIntegration` and adds `Authorization\Abilities`/`Contracts\Permissions`; the history bullet names Keen's `Auditable`/`AuditHooks`, `Keen::audits()`, Keen serving the route and tool, the history rule (D-002), and the test setup (D-001); cross-domain code drops `ListPolycartHistoryTool` and adds `PolycartAbilities`.
+- `resources/boost/skills/polycart-development/SKILL.md`: `polycart.audit.view` with the abilities; Keen installed with Polycart and serving the history tool and route; Keen namespaces; who may read history; Cortex pulls Polycart and `POLYCART_CORTEX_ENABLED=false` opts out.
+- `CHANGELOG.md`: "Unreleased" says "To be released as v3.0.0" with Breaking (Keystone/Keen `^3.0`, Keen required, `ListPolycartHistoryTool` removed, `polycart.audit.view` for the whole history, `routes.middleware` a list, Keen audit namespaces, Cortex dev-only) and Changed (history served by Keen, Cortex registration automatic, docs, branch alias).
+- `UPGRADE.md` (new): "Upgrading to 3.0 from 2.x" with the Keystone/Keen 3 requirement, Keen's migrations, history served by Keen (same route and tool names, `ListPolycartHistoryTool` removed, `keen.history`), `polycart.audit.view` (grant it; with Guardian `guardian:sync-permissions`) and one cart's `view` policy, automatic Cortex registration (`POLYCART_CORTEX_ENABLED=false`), `routes.middleware` as a list of strings, and the Keen audit namespaces.
+- `docs/agent/standards-feedback.md`: the `architecture/dependencies` row for Keen in `require` (suite decision 2026-12-09, D-001, Standards PR #4).
+- `tests/Feature/DocsTest.php`: new cases below.
+
+### Tests
+
+- `DocsTest`: none of `registerCortex`, `loadHistoryRoutes`, `CortexIntegration`, `Keystone\Audit`, `ListPolycartHistoryTool`, `withoutHistory` appears in `packageDocs()`, and `src/Mcp/Tools/ListPolycartHistoryTool.php` does not exist (criteria 3, 11); README, `docs/cortex.md`, `docs/sources-and-history.md`, `docs/roles-and-permissions.md`, the Boost skill and `AGENTS.md` say Keen is installed with Polycart, Cortex pulls Polycart, Keen's namespaces and `polycart.audit.view` (criterion 11); the `audit` and `cortex` config banners (criterion 9); the CHANGELOG "Unreleased" section (criterion 10); `UPGRADE.md` covers each item of criterion 10; exactly one `architecture/dependencies` row for Keen citing 2026-12-09 and Standards PR #4 (criterion 12).
+- `ServiceProviderTest`'s `ConfigShape` case is unchanged.
+- I ran only `tests/Feature/DocsTest.php` and `tests/Feature/ServiceProviderTest.php` (50 passed) and Pint on the two changed PHP files (passed); the gate runs the full suite.
+
+### Deviations
+
+- `AGENTS.md` is not in the group's file list, but `CLAUDE.md` is a symlink to it, so editing `CLAUDE.md` changes `AGENTS.md`.
+- No standard deviations beyond the logged `architecture/dependencies` row.
