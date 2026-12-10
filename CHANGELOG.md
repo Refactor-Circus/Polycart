@@ -2,7 +2,7 @@
 
 ## [Unreleased](https://github.com/Refactor-Circus/Polycart/compare/v2.1.0...main)
 
-Released as v3.0.0, with Keystone 3.0, Keen 3.0 and Cortex 3.0. Keystone keeps only generic helpers: the audit seams move to Keen, which Polycart now requires and which serves Polycart's history, and Cortex pulls Polycart on its own. See [UPGRADE.md](UPGRADE.md).
+To be released as v3.0.0, with Keystone 3.0, Keen 3.0 and Cortex 3.0. Keystone keeps only generic helpers: the audit seams move to Keen, which Polycart now requires and which serves Polycart's history, and Cortex pulls Polycart on its own. See [UPGRADE.md](UPGRADE.md).
 
 ### Breaking
 
