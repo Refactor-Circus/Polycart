@@ -582,7 +582,7 @@ The facade and the cart's own methods (`Polycart::create()`, `$cart->add()`, `$c
 
 When [`refactor-circus/cortex`](https://github.com/Refactor-Circus/cortex) is installed, it pulls Polycart from the suite's package registry on its own; Polycart calls nothing of Cortex's:
 
-- Every MCP tool joins Cortex's tool registry, tagged `polycart`, so **Cortex agents can manage carts**. They go through the same validation, authorization and add pipeline as MCP clients. Keen's `list-polycart-history-tool` is offered too while Polycart audits.
+- Every MCP tool joins Cortex's tool registry as `polycart__{tool}` (`polycart__add-lines`), tagged `polycart`, so **Cortex agents can manage carts**. They go through the same validation, authorization and add pipeline as MCP clients. Keen's `list-polycart-history-tool` is offered too (as `polycart__list-polycart-history-tool`) while Polycart audits.
 - The server is registered as `polycart`, so its **instructions and each tool's description can be overridden** with Cortex's versioned, publishable content.
 - Changes an agent makes record **`cortex` as their surface**, on the cart's `source` and in the audit log.
 

@@ -11,3 +11,9 @@
 - Rationale: Every suite package guards its history with its own permission instead of falling to Keen's default (`keen.entries.view` or `viewAuditLog`).
 - Date: 2026-12-09
 - Raised by: spec review (cross-package consistency)
+
+## D-003: Cortex 3 now namespaces pulled package tools as `{key}__{tool}` (Cortex D-014); what changes here?
+- Choice: Cortex tests and docs use the namespaced names; the package's own tool names are unchanged.
+- Rationale: user chose namespacing in Cortex to end 8 cross-package name collisions
+- Date: 2026-12-09
+- Raised by: Cortex rework (D-014)

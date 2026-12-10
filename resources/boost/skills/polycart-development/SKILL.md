@@ -101,8 +101,8 @@ Polycart is API plus MCP, with no PHP UI. Atrium v2 is the optional UI: a separa
 
 ### 9. Let Cortex agents manage carts (optional)
 
-- Install `refactor-circus/cortex`. Cortex pulls Polycart from the package registry itself: it registers the MCP server as `polycart` and every MCP tool in its tool registry, with no call from Polycart.
-- Limit the tools with `polycart.cortex.tools` (a list of names), or opt out with `polycart.cortex.enabled` false (`POLYCART_CORTEX_ENABLED=false`).
+- Install `refactor-circus/cortex`. Cortex pulls Polycart from the package registry itself: it registers the MCP server as `polycart` and every MCP tool in its tool registry as `polycart__{tool}` (`polycart__add-lines`; the MCP server keeps the plain names), with no call from Polycart.
+- Limit the tools with `polycart.cortex.tools` (a list of plain names, `list-carts`), or opt out with `polycart.cortex.enabled` false (`POLYCART_CORTEX_ENABLED=false`).
 - The tools are tagged `polycart` in Cortex's tool pickers; change the tags with `polycart.cortex.tags`.
 - Override the server instructions and tool descriptions in Cortex; the published versions are served to MCP clients and agents.
 - Agent changes record `cortex` as their source and audit surface.

@@ -2,7 +2,7 @@
 
 When [`refactor-circus/cortex`](https://github.com/Refactor-Circus/cortex) is installed, it pulls Polycart from the suite's package registry and offers its MCP server to agents:
 
-- **Agents can manage carts.** Every Polycart MCP tool joins Cortex's tool registry under its own name (`list-carts`, `add-lines`, `convert-cart`, ...). Give an agent those tools, and it can list, build, share and convert carts. While Polycart audits, Keen's `list-polycart-history-tool` on the same server is offered too.
+- **Agents can manage carts.** Every Polycart MCP tool joins Cortex's tool registry as `polycart__{tool}` (`polycart__list-carts`, `polycart__add-lines`, `polycart__convert-cart`, ...), so it never collides with another package's tool of the same name; Polycart's own MCP server keeps the plain names. Give an agent those tools, and it can list, build, share and convert carts. While Polycart audits, Keen's `list-polycart-history-tool` on the same server is offered too, as `polycart__list-polycart-history-tool`.
 - **Instructions and descriptions can change without a deploy.** The Polycart server is registered with Cortex as `polycart`, so its instructions get Cortex's versioned, publishable overrides, and so does each tool's description. Published overrides are served both to MCP clients and to agents.
 - **Agent changes are traceable.** Anything an agent changes through a cart tool records `cortex` as its [source](sources-and-history.md), and as the surface of its audit entries.
 
@@ -20,7 +20,7 @@ That is all: Cortex finds Polycart in Keystone's package registry and registers 
 'cortex' => [
     'enabled' => true,          // false keeps Polycart away from Cortex (POLYCART_CORTEX_ENABLED)
     'server' => 'polycart',     // the server's name in Cortex
-    'tools' => null,            // null for every tool, or a list of names
+    'tools' => null,            // null for every tool, or a list of plain tool names
     'tags' => ['polycart'],     // the tags the tools are grouped under in Cortex
 ],
 ```
@@ -31,15 +31,15 @@ Offer agents a read-only subset:
 'tools' => ['list-cart-types', 'list-carts', 'show-cart', 'list-members', 'list-polycart-history-tool'],
 ```
 
-A server or tool name you registered with Cortex yourself, for example in Cortex's own config, keeps its registration: Cortex skips Polycart's and logs it.
+`polycart.cortex.tools` takes the plain names (`list-carts`, not `polycart__list-carts`). A server name, or a `polycart__{tool}` name, you registered with Cortex yourself, for example in Cortex's own config, keeps its registration: Cortex skips Polycart's and logs it.
 
 ## Giving an agent the cart tools
 
-In Cortex, give the agent the tools by name, from the dashboard, the API or MCP. The tools are tagged `polycart`, so filter the tool picker by that tag to find them all. The agent then calls them like any other tool:
+In Cortex, give the agent the tools by their `polycart__` names, from the dashboard, the API or MCP. The tools are tagged `polycart`, so filter the tool picker by that tag to find them all. The agent then calls them like any other tool:
 
 > "Start a quote for the Acme lobby with 12 of product 42 and share it with the estimating team."
 
-The agent would call `create-cart`, then `add-lines`, then `share-cart`.
+The agent would call `polycart__create-cart`, then `polycart__add-lines`, then `polycart__share-cart`.
 
 What an agent's calls go through:
 
@@ -52,7 +52,7 @@ What an agent's calls go through:
 Manage overrides in Cortex, the same way as for its own server:
 
 - **Server instructions:** the `polycart` server under *Servers*, or `/cortex/servers/polycart/instructions`
-- **Tool descriptions:** each tool under *Tools*, or `/cortex/tools/{tool}/description`
+- **Tool descriptions:** each tool under *Tools*, or `/cortex/tools/{tool}/description` (the plain name or the `polycart__` one; the override is kept under the plain name)
 
 Once published, an override replaces the text written in code:
 
@@ -74,4 +74,4 @@ Cortex registers the server and tools, tags and overrides, and enters the shared
 ## Notes
 
 - **Requires a Cortex version that passes agent arguments to tool request classes.** Polycart's tools each take their own request class. Earlier Cortex versions called such tools with an empty request when an agent used them; Cortex now copies the arguments across, so the same tools work for MCP clients and agents.
-- **Name collisions:** tools are registered under their plain names. If another package registers the same name first, Cortex leaves it in place. Use `polycart.cortex.tools` to choose, or register your own under another name with `Cortex::tools()->register('cart-add-lines', AddLinesTool::class)`.
+- **Name collisions:** Cortex registers Polycart's tools as `polycart__{tool}`, so another package's tool of the same name is kept beside Polycart's. Only a name you registered with Cortex yourself as `polycart__{tool}` wins over Polycart's. A description override is kept under the plain name, so packages sharing a tool name share its override.
