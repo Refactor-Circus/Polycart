@@ -174,13 +174,13 @@ it('says in the config banners that Keen serves the history and Cortex pulls the
         ->not->toContain('is registered with it');
 });
 
-it('has an Unreleased CHANGELOG section for v3.0.0', function (): void {
+it('has a v3.0.0 CHANGELOG section', function (): void {
     $changelog = docsContents('CHANGELOG.md');
 
-    $section = preg_match('/^## \[Unreleased\].*?(?=^## \[)/ms', $changelog, $matches) === 1 ? $matches[0] : '';
+    $section = preg_match('/^## \[v3\.0\.0\].*?(?=^## \[)/ms', $changelog, $matches) === 1 ? $matches[0] : '';
 
     expect($section)
-        ->toContain('To be released as v3.0.0')
+        ->toContain('Released as v3.0.0')
         ->toContain('### Breaking')
         ->toContain('### Changed')
         ->toContain('`^3.0`')
@@ -237,7 +237,7 @@ it('has a v2.1.0 CHANGELOG section for Atrium 2.1 and the Passport default', fun
 
     $section = preg_match('/^## \[v2\.1\.0\].*?(?=^## \[)/ms', $changelog, $matches) === 1 ? $matches[0] : '';
 
-    expect($changelog)->toContain('compare/v2.1.0...main')
+    expect($changelog)->toContain('compare/v2.1.0...v3.0.0')
         ->and($section)
         ->not->toBe('')
         ->toContain('### Breaking')

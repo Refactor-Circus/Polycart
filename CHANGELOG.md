@@ -2,11 +2,36 @@
 
 ## [Unreleased](https://github.com/Refactor-Circus/Polycart/compare/v3.0.2...HEAD)
 
-To be released as v3.0.0, with Keystone 3.0, Keen 3.0 and Cortex 3.0. Keystone keeps only generic helpers: the audit seams move to Keen, which Polycart now requires and which serves Polycart's history, and Cortex pulls Polycart on its own. See [UPGRADE.md](UPGRADE.md).
+### Changed
+
+- Require `laravel/mcp` `^1.3`, up from its earlier minimum: past both fixed advisories (the OAuth redirect, fixed in 1.0.1, and the client redirect SSRF, fixed in 1.2.1).
+
+### Fixed
+
+- Composer could not install any `laravel/mcp` release: Packagist lists `PKSA-88pq-9bwm-q4nh` with a version range that matches every release. `composer.json` now ignores that ID; the issue it describes was fixed in `laravel/mcp` 1.1.0 and 0.9.7.
+
+## [v3.0.2](https://github.com/Refactor-Circus/Polycart/compare/v3.0.1...v3.0.2) - 2026-12-10
+
+### Changed
+
+- Require Laravel `^13.46` (`laravel/framework`), up from `^13.35`.
+
+### Fixed
+
+- Composer could not install any Laravel 13 release: Packagist lists two advisories, `PKSA-4hy6-m98j-dz9f` and `PKSA-8qx3-n5y5-vvnd`, with version ranges that match every later release. `composer.json` now ignores those two IDs; the issues they describe were fixed in Laravel 13.27.0 and 12.1.1.
+
+## [v3.0.1](https://github.com/Refactor-Circus/Polycart/compare/v3.0.0...v3.0.1) - 2026-12-09
+
+### Changed
+
+- A cart's `source` and a line's `added_via` follow Keystone 3.0.1's `Surface`: `web` for the JSON API from a browser Passport signed in with its cookie (Atrium among them), `api` with an access token (was `http`). Docs, the list-carts tool description and the workbench seeder (people's carts as `web`, the guest cart as `api`) follow; a new test proves a browser-made cart records `web`. Requires `refactor-circus/keystone` `^3.0.1`.
+
+## [v3.0.0](https://github.com/Refactor-Circus/Polycart/compare/v2.1.0...v3.0.0) - 2026-12-09
+
+Released as v3.0.0, with Keystone 3.0, Keen 3.0 and Cortex 3.0. Keystone keeps only generic helpers: the audit seams move to Keen, which Polycart now requires and which serves Polycart's history, and Cortex pulls Polycart on its own. See [UPGRADE.md](UPGRADE.md).
 
 ### Breaking
 
-- A cart's `source` and a line's `added_via` follow Keystone 3's `Surface`: `api` for the JSON API with a Passport access token (`http` before), and `web` for the JSON API from a browser Passport signed in with its `CreateFreshApiToken` cookie, Atrium among them. Polycart requires `refactor-circus/keystone` `^3.0.1`.
 - `refactor-circus/keystone` is required at `^3.0`.
 - **Polycart requires `refactor-circus/keen` (`^3.0`).** Keen is installed with Polycart and is no longer suggested; run its migrations (`php artisan migrate`). Hosts also get Keen's own JSON API and MCP server.
 - **`ListPolycartHistoryTool` is removed**, with its `PolycartServer::TOOLS` entry. Keen adds `list-polycart-history-tool` to Polycart's MCP server under the same name.
@@ -21,16 +46,6 @@ To be released as v3.0.0, with Keystone 3.0, Keen 3.0 and Cortex 3.0. Keystone k
 - **Cortex registration is automatic.** `PolycartServiceProvider` no longer registers with Cortex; Cortex 3 pulls Polycart from Keystone's package registry and reads `polycart.cortex` (`enabled`, `server`, `tools`, `tags`) as before. `POLYCART_CORTEX_ENABLED=false` opts out.
 - The `audit` and `cortex` config banners, the README, the guides (`docs/cortex.md`, `docs/sources-and-history.md`, `docs/roles-and-permissions.md`, `docs/adding-lines.md`), `CLAUDE.md` and the Boost skill describe Keen as installed with Polycart and serving the history, `polycart.audit.view`, and Cortex pulling Polycart.
 - The Composer branch alias is `3.0.x-dev`.
-
-## [v3.0.2](https://github.com/Refactor-Circus/Polycart/compare/v2.1.0...v3.0.2) - 2026-12-10
-
-### Changed
-
-- Require Laravel `^13.46` (`laravel/framework`), up from `^13.35`.
-
-### Fixed
-
-- Composer could not install any Laravel 13 release: Packagist lists two advisories, `PKSA-4hy6-m98j-dz9f` and `PKSA-8qx3-n5y5-vvnd`, with version ranges that match every later release. `composer.json` now ignores those two IDs; the issues they describe were fixed in Laravel 13.27.0 and 12.1.1.
 
 ## [v2.1.0](https://github.com/Refactor-Circus/Polycart/compare/v2.0.0...v2.1.0) - 2026-12-09
 
