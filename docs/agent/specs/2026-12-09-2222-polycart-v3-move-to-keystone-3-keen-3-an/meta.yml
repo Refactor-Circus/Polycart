@@ -9,3 +9,9 @@ standards:
   refactor-circus/standards:
     version: dev-main
     reference: a5b675396232
+runs:
+  - workflow: ring-master-factory
+    run_id: wf_bea89947-ac7
+    result: approved
+    round: 2
+    date: 2026-12-09
