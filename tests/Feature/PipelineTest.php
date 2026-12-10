@@ -134,7 +134,7 @@ it('runs the pipeline for lines added over the API and MCP', function (): void {
 
     $this->postJson("/polycart/carts/{$cart->id}/lines", ['lines' => [['purchasable_type' => 'product', 'purchasable_id' => (string) $product->id]]])
         ->assertCreated()
-        ->assertJsonPath('data.0.meta.added_via', 'http');
+        ->assertJsonPath('data.0.meta.added_via', 'api');
 });
 
 it('runs the pipeline when carts merge', function (): void {

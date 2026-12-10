@@ -91,7 +91,7 @@ Polycart is API plus MCP, with no PHP UI. Atrium v2 is the optional UI: a separa
 
 ### 8. Record where carts come from and what happened to them
 
-- Every cart records a `source`: the refactor-circus/keystone `Surface` it was created (or last converted) through: `http` (the JSON API, and any front end on it such as Atrium v2), `mcp`, `cortex`, `cli` or `code`.
+- Every cart records a `source`: the refactor-circus/keystone `Surface` it was created (or last converted) through: `web` (the JSON API from a browser signed in by Passport's cookie, such as Atrium), `api` (the JSON API with a Passport access token), `mcp`, `cortex`, `cli` or `code`.
 - Name your own surface with `Polycart::usingSource('import', fn () => ...)` (Keystone's `Surface::using()`), or for your routes with `app(Surface::class)->route('checkout.', 'web')`.
 - Polycart keeps no history of its own. `refactor-circus/keen` is installed with Polycart (run `php artisan migrate` for its tables) and records every change made through the package in the suite-wide audit log with source `polycart`; line, sharing, merge and conversion entries are about the cart, a merge names `merged_from` and a conversion copy `converted_from`. The events implement `RefactorCircus\Keen\Audit\Contracts\Auditable`; carts and lines are labelled through `RefactorCircus\Keen\Audit\AuditHooks`.
 - Record your own events with `Keen::record('cart.exported')->source('polycart')->on($cart)->with([...])->save()`.

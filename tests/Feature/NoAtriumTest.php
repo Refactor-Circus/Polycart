@@ -143,5 +143,5 @@ it('seeds no cart from a removed surface', function (): void {
     preg_match_all("/\\\$this->(?:step|lines)\\([^,]+, [^,]+, '([a-z]+)'/", $seeder, $matches);
 
     expect($matches[1])->not->toBeEmpty()
-        ->and(array_values(array_unique($matches[1])))->each->toBeIn(['http', 'mcp', 'code']);
+        ->and(array_values(array_unique($matches[1])))->each->toBeIn(['api', 'web', 'mcp', 'code']);
 });

@@ -6,6 +6,7 @@ To be released as v3.0.0, with Keystone 3.0, Keen 3.0 and Cortex 3.0. Keystone k
 
 ### Breaking
 
+- A cart's `source` and a line's `added_via` follow Keystone 3's `Surface`: `api` for the JSON API with a Passport access token (`http` before), and `web` for the JSON API from a browser Passport signed in with its `CreateFreshApiToken` cookie, Atrium among them. Polycart requires `refactor-circus/keystone` `^3.0.1`.
 - `refactor-circus/keystone` is required at `^3.0`.
 - **Polycart requires `refactor-circus/keen` (`^3.0`).** Keen is installed with Polycart and is no longer suggested; run its migrations (`php artisan migrate`). Hosts also get Keen's own JSON API and MCP server.
 - **`ListPolycartHistoryTool` is removed**, with its `PolycartServer::TOOLS` entry. Keen adds `list-polycart-history-tool` to Polycart's MCP server under the same name.
