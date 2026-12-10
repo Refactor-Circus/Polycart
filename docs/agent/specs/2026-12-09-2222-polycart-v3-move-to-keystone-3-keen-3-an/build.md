@@ -59,3 +59,14 @@ Docs, config banners, Boost skill, CHANGELOG and UPGRADE (criteria 9-13).
 
 - `AGENTS.md` is not in the group's file list, but `CLAUDE.md` is a symlink to it, so editing `CLAUDE.md` changes `AGENTS.md`.
 - No standard deviations beyond the logged `architecture/dependencies` row.
+
+## Rework round 1
+
+### Fixes
+
+- `tests/Feature/Mcp/OutputSchemaTest.php` (blocker, stale test): expects 19 structured tools, not 20, now that `ListPolycartHistoryTool` is out of `PolycartServer::TOOLS` (criterion 3). Keen's `list-polycart-history-tool` is not in `TOOLS`, so it is not counted here.
+- `dist/atrium/build.json` (blocker, `AtriumModuleTest` hash mismatch): this job caused the failure; it did not exist before. `build.json` hashes `../client/src` as a build input, and regenerating the client (spec "Risks": the OpenAPI staleness test) changed `client/src/schema.d.ts` (the history 404 message is now Keen's "No audit log is available."). `atrium/` and `dist/atrium/` match `origin/main` byte for byte, so the stale input is the client alone. Rebuilt with the pinned pnpm (`npx pnpm@10.18.0 install --frozen-lockfile` and `build` in `atrium/`; pnpm is not installed globally here). The change is types only, so `atrium.js`, `atrium.css` and the chunks are unchanged and only `build.json`'s `hash` moved, which keeps the `ui` workflow's byte-for-byte check passing.
+
+### Tests
+
+- `composer test:unit`: 328 passed (1449 assertions).
