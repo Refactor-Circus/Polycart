@@ -28,7 +28,6 @@ use RefactorCircus\Polycart\Domains\Sharing\Mcp\Tools\ListMembersTool;
 use RefactorCircus\Polycart\Domains\Sharing\Mcp\Tools\SetVisibilityTool;
 use RefactorCircus\Polycart\Domains\Sharing\Mcp\Tools\ShareCartTool;
 use RefactorCircus\Polycart\Domains\Sharing\Mcp\Tools\UnshareCartTool;
-use RefactorCircus\Polycart\Mcp\Tools\ListPolycartHistoryTool;
 
 #[Name('Polycart')]
 #[Version('1.0.0')]
@@ -45,8 +44,9 @@ use RefactorCircus\Polycart\Mcp\Tools\ListPolycartHistoryTool;
 final class PolycartServer extends Server
 {
     /**
-     * Every tool the server offers. Also registered with Cortex when it is
-     * installed.
+     * Every tool the server declares. Keen adds `list-polycart-history-tool`
+     * while Polycart audits, and Cortex, when installed, offers them all to
+     * its agents.
      *
      * @var array<int, class-string<Tool>>
      */
@@ -79,9 +79,6 @@ final class PolycartServer extends Server
         ShareCartTool::class,
         UnshareCartTool::class,
         SetVisibilityTool::class,
-
-        // History
-        ListPolycartHistoryTool::class,
     ];
 
     /**

@@ -15,9 +15,6 @@ use RefactorCircus\Cortex\Domains\Tool\Actions\CreateToolDescriptionVersionActio
 use RefactorCircus\Cortex\Domains\Tool\Data\CreateToolDescriptionVersionData;
 use RefactorCircus\Cortex\Domains\Tool\Services\ToolRegistry;
 use RefactorCircus\Cortex\Facades\Cortex;
-use RefactorCircus\Keystone\Cortex\CortexIntegration;
-use RefactorCircus\Keystone\Mcp\Server;
-use RefactorCircus\Keystone\Packages\PackageRegistry;
 use RefactorCircus\Polycart\Domains\Cart\Mcp\Tools\ListCartsTool;
 use RefactorCircus\Polycart\Domains\Cart\Models\CartModel;
 use RefactorCircus\Polycart\Facades\Polycart;
@@ -34,13 +31,13 @@ it('registers the MCP server with Cortex', function (): void {
 it('offers every cart tool to Cortex agents', function (): void {
     $tools = app(ToolRegistry::class);
 
-    $names = array_map(fn (string $class): string => app($class)->name(), Server::withoutHistory(PolycartServer::TOOLS));
+    $names = array_map(fn (string $class): string => app($class)->name(), PolycartServer::TOOLS);
 
-    // The history tool only while Polycart audits, and no audit log is installed here.
+    // Keen adds the history tool to the server while Polycart audits.
     expect(array_diff($names, $tools->names()))->toBe([])
         ->and($tools->has('add-lines'))->toBeTrue()
         ->and($tools->has('cart-stats'))->toBeTrue()
-        ->and($tools->has('list-polycart-history-tool'))->toBeFalse()
+        ->and($tools->has('list-polycart-history-tool'))->toBeTrue()
         ->and(array_intersect($tools->names(), ['list-carts', 'share-cart', 'remove-lines']))->toHaveCount(3)
         ->and($tools->get('create-cart'))->toBeInstanceOf(AgentTool::class);
 });
@@ -101,7 +98,7 @@ it('lets an agent run a cart tool, recording cortex as the source', function ():
 });
 
 it('reports whether the integration is active', function (): void {
-    $integration = CortexIntegration::for(app(PackageRegistry::class)->get('polycart'));
+    $integration = Cortex::packages()->for('polycart');
 
     expect($integration->active())->toBeTrue();
 

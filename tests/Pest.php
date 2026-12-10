@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Contracts\Auth\Authenticatable;
 use Laravel\Mcp\Server\Testing\TestResponse;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Transport\FakeTransporter;
 use Laravel\Passport\Passport;
 use RefactorCircus\Keystone\Testing\McpTools;
 use RefactorCircus\Keystone\Testing\Parity;
@@ -14,15 +15,14 @@ use RefactorCircus\Polycart\Tests\Fixtures\Models\Organization;
 use RefactorCircus\Polycart\Tests\Fixtures\Models\Person;
 use RefactorCircus\Polycart\Tests\Fixtures\Models\Product;
 use RefactorCircus\Polycart\Tests\Fixtures\Models\Team;
-use RefactorCircus\Polycart\Tests\KeenTestCase;
 use RefactorCircus\Polycart\Tests\RenamedTablesTestCase;
 use RefactorCircus\Polycart\Tests\TestCase;
 use Workbench\App\Models\User;
 use Workbench\Database\Factories\UserFactory;
 
-uses(TestCase::class)->in('Feature', 'Unit');
+// Every suite runs with Keen, which Polycart requires.
+uses(TestCase::class)->in('Feature', 'Unit', 'Keen');
 uses(CortexTestCase::class)->in('Cortex');
-uses(KeenTestCase::class)->in('Keen');
 uses(RenamedTablesTestCase::class)->in('Modes/RenamedTables');
 
 /**
@@ -85,6 +85,19 @@ function mcpToolAs(Authenticatable $user, string $tool, array $arguments = []): 
     test()->actingAs($user);
 
     return mcpTool($tool, $arguments);
+}
+
+/**
+ * The history tool Keen adds to Polycart's server
+ * (`list-polycart-history-tool`), as a fresh context offers it, or null
+ * while it is not offered.
+ */
+function polycartHistoryTool(): ?Tool
+{
+    $tool = (new PolycartServer(new FakeTransporter))->createContext()->tools()
+        ->first(fn (mixed $tool): bool => $tool instanceof Tool && $tool->name() === 'list-polycart-history-tool');
+
+    return $tool instanceof Tool ? $tool : null;
 }
 
 /**

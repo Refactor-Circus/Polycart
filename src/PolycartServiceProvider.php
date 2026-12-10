@@ -4,8 +4,14 @@ declare(strict_types=1);
 
 namespace RefactorCircus\Polycart;
 
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Gate;
+use RefactorCircus\Keen\Facades\Keen;
 use RefactorCircus\Keystone\Authorization\Abilities;
+use RefactorCircus\Keystone\Authorization\Contracts\Permissions;
 use RefactorCircus\Keystone\Packages\Package;
+use RefactorCircus\Keystone\Packages\PackageRegistry;
 use RefactorCircus\Keystone\Support\PackageServiceProvider;
 use RefactorCircus\Polycart\Domains\DomainServiceProvider;
 use RefactorCircus\Polycart\Mcp\PolycartServer;
@@ -47,15 +53,13 @@ class PolycartServiceProvider extends PackageServiceProvider
         // The abilities Polycart checks, for a role store to list and grant.
         PolycartAbilities::define($this->app->make(Abilities::class));
 
+        // Keen serves Polycart's history route and tool; Polycart decides who reads it.
+        $this->registerHistoryRule();
+
         // The Cart policy is registered for the base model, so it covers
         // every type's subclass.
         $this->registerPolicies();
         $this->registerMcpServer();
-
-        // Cortex is optional: agents get the cart tools only when it is loaded.
-        $this->registerCortex();
-
-        $this->loadHistoryRoutes();
         $this->registerNotFoundResponses();
 
         if (! $this->app->runningInConsole()) {
@@ -69,5 +73,31 @@ class PolycartServiceProvider extends PackageServiceProvider
         $this->publishesMigrations([
             __DIR__.'/../database/migrations' => database_path('migrations'),
         ], ['polycart', 'polycart-migrations']);
+    }
+
+    /**
+     * Who may read Polycart's history, which Keen serves: one record's
+     * history, such as a cart's, needs `view` on it (`viewAny` on its class
+     * once it is gone), the whole history the `polycart.audit.view` ability.
+     * Guests are refused. With `polycart.authorization.enabled` off every
+     * signed-in user may read it.
+     */
+    private function registerHistoryRule(): void
+    {
+        Keen::authorizeHistory('polycart', static function (?Authenticatable $user, Model|string|null $subject): bool {
+            if ($user === null) {
+                return false;
+            }
+
+            if (! app(PackageRegistry::class)->get('polycart')->authorizes()) {
+                return true;
+            }
+
+            if ($subject === null) {
+                return app(Permissions::class)->allows($user, 'polycart.audit.view');
+            }
+
+            return Gate::forUser($user)->allows($subject instanceof Model ? 'view' : 'viewAny', $subject);
+        });
     }
 }

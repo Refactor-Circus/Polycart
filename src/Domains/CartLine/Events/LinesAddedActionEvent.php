@@ -7,7 +7,7 @@ namespace RefactorCircus\Polycart\Domains\CartLine\Events;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
-use RefactorCircus\Keystone\Audit\Contracts\Auditable;
+use RefactorCircus\Keen\Audit\Contracts\Auditable;
 use RefactorCircus\Keystone\Contracts\ActionFinishedEvent;
 use RefactorCircus\Polycart\Domains\Cart\Models\CartModel;
 use RefactorCircus\Polycart\Domains\CartLine\Models\CartLineModel;

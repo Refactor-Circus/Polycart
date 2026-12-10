@@ -134,6 +134,9 @@ it('announces the read before it and the result after it', function (): void {
 });
 
 it('reads the stats in the same queries however many carts and types there are', function (): void {
+    // Only the stats' own queries count, not Keen's audit entries.
+    config()->set('polycart.audit.enabled', false);
+
     $sales = team(organization(), 'Sales');
     $ann = person($sales);
     $all = config('polycart.types');

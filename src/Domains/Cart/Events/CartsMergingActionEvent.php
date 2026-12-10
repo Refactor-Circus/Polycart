@@ -6,7 +6,7 @@ namespace RefactorCircus\Polycart\Domains\Cart\Events;
 
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
-use RefactorCircus\Keystone\Audit\Contracts\Auditable;
+use RefactorCircus\Keen\Audit\Contracts\Auditable;
 use RefactorCircus\Keystone\Contracts\ActionStartingEvent;
 use RefactorCircus\Polycart\Domains\Cart\Models\CartModel;
 

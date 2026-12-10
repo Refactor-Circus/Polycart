@@ -2,24 +2,71 @@
 
 declare(strict_types=1);
 
-use Laravel\Mcp\Server\Transport\FakeTransporter;
+use Illuminate\Support\Facades\Gate;
+use RefactorCircus\Keen\Facades\Keen;
+use RefactorCircus\Keystone\Testing\FakePermissions;
+use RefactorCircus\Polycart\Facades\Polycart;
 use RefactorCircus\Polycart\Mcp\PolycartServer;
-use RefactorCircus\Polycart\Mcp\Tools\ListPolycartHistoryTool;
 
-it('serves the history route inside the JSON API', function (): void {
-    expect(route('polycart.history.index', absolute: false))->toBe('/polycart/history');
+it('declares no history tool of its own', function (): void {
+    $names = array_map(fn (string $tool): string => app($tool)->name(), PolycartServer::TOOLS);
+
+    expect($names)->not->toContain('list-polycart-history-tool');
 });
 
-it('answers 404 from the history route while no audit log is installed', function (): void {
+it('offers Keen\'s history tool on the server while Polycart audits', function (): void {
+    expect(polycartHistoryTool()?->name())->toBe('list-polycart-history-tool');
+});
+
+it('lets every signed-in user read the history while authorization is off', function (): void {
     signInToApi();
 
-    $this->getJson('/polycart/history')
-        ->assertNotFound()
-        ->assertJson(['message' => 'No audit log is installed. Install refactor-circus/keen to record history.']);
+    $this->getJson(route('polycart.history.index'))->assertOk();
 });
 
-it('declares the history tool, but offers it only while Polycart audits', function (): void {
-    expect(PolycartServer::TOOLS)->toContain(ListPolycartHistoryTool::class)
-        ->and(app(ListPolycartHistoryTool::class)->name())->toBe('list-polycart-history-tool')
-        ->and((new PolycartServer(new FakeTransporter))->createContext()->tools()->contains(fn (mixed $tool): bool => $tool instanceof ListPolycartHistoryTool))->toBeFalse();
+describe('with authorization on', function (): void {
+    beforeEach(function (): void {
+        config()->set('polycart.authorization.enabled', true);
+
+        $this->sales = team(organization(), 'Sales');
+        $this->ann = person($this->sales);
+        $this->stranger = person($this->sales);
+        $this->permissions = FakePermissions::install();
+    });
+
+    it('decides who reads Polycart\'s history, refusing a guest', function (): void {
+        expect(Keen::decidesHistory('polycart'))->toBeTrue()
+            ->and(Keen::allowsHistory('polycart', null))->toBeFalse();
+
+        $this->getJson(route('polycart.history.index'))->assertUnauthorized();
+    });
+
+    it('serves the whole history only with polycart.audit.view', function (): void {
+        $this->actingAs($this->stranger)->getJson(route('polycart.history.index'))->assertForbidden();
+
+        $this->permissions->grant($this->stranger, 'polycart.audit.view');
+
+        $this->actingAs($this->stranger)->getJson(route('polycart.history.index'))->assertOk();
+    });
+
+    it('serves one cart\'s history to whoever may view the cart', function (): void {
+        $cart = Polycart::create('cart', $this->ann, scope: $this->sales);
+        $query = ['subject_type' => $cart->getMorphClass(), 'subject_id' => $cart->id];
+
+        $this->actingAs($this->stranger)->getJson(route('polycart.history.index', $query))->assertForbidden();
+        $this->actingAs($this->ann)->getJson(route('polycart.history.index', $query))->assertOk();
+    });
+
+    it('decides a deleted cart\'s history by viewAny', function (): void {
+        $cart = Polycart::create('cart', $this->ann, scope: $this->sales);
+        $query = ['subject_type' => $cart->getMorphClass(), 'subject_id' => $cart->id];
+        $cart->delete();
+
+        // The cart policy's viewAny lets every signed-in user list carts.
+        $this->actingAs($this->stranger)->getJson(route('polycart.history.index', $query))->assertOk();
+
+        Gate::before(fn (mixed $user, string $ability): ?bool => $ability === 'viewAny' ? false : null);
+
+        $this->actingAs($this->stranger)->getJson(route('polycart.history.index', $query))->assertForbidden();
+    });
 });

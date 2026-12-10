@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Schema;
-use Laravel\Mcp\Server\Transport\FakeTransporter;
+use Laravel\Mcp\Server\Tool;
 use RefactorCircus\Keen\Domains\Audit\Models\AuditEntryModel;
 use RefactorCircus\Keen\Facades\Keen;
+use RefactorCircus\Keystone\Testing\McpTools;
 use RefactorCircus\Polycart\Domains\Cart\Models\CartModel;
 use RefactorCircus\Polycart\Facades\Polycart;
 use RefactorCircus\Polycart\Mcp\PolycartServer;
-use RefactorCircus\Polycart\Mcp\Tools\ListPolycartHistoryTool;
 
 /**
  * @return Collection<int, AuditEntryModel>
@@ -70,7 +70,24 @@ it('records a copying conversion on the copy, naming the original', function ():
         ->and($entry->context)->toMatchArray(['converted_from' => $cart->id, 'from' => 'cart', 'to' => 'quote']);
 });
 
-it('serves a cart\'s history from the history endpoint and tool', function (): void {
+it('names a line in its entries: a custom line by its description, any other by what it is for', function (): void {
+    $cart = Polycart::create('cart');
+    $custom = $cart->add(null, 1, meta: ['description' => 'Site survey'], unitPrice: 900);
+    $product = product();
+    $stocked = $cart->add($product);
+
+    Keen::record('line.noted')->source('polycart')->on($custom)->save();
+    Keen::record('line.noted')->source('polycart')->on($stocked)->save();
+
+    expect(polycartEntries('line.noted')->pluck('subject_label')->all())
+        ->toEqualCanonicalizing(['Site survey', 'Product #'.$product->id]);
+});
+
+it('serves the history route inside the JSON API', function (): void {
+    expect(route('polycart.history.index', absolute: false))->toBe('/polycart/history');
+});
+
+it('serves a cart\'s history from Keen\'s history route and tool', function (): void {
     $cart = Polycart::create('cart');
     $cart->add(product());
 
@@ -78,11 +95,16 @@ it('serves a cart\'s history from the history endpoint and tool', function (): v
 
     signInToApi();
 
-    $this->getJson('/polycart/history?'.http_build_query($query))
+    $this->getJson(route('polycart.history.index', $query))
         ->assertOk()
         ->assertJsonFragment(['action' => 'line.added']);
 
-    mcpTool(ListPolycartHistoryTool::class, $query)
+    $tool = polycartHistoryTool();
+
+    expect($tool)->toBeInstanceOf(Tool::class);
+
+    /** @var Tool $tool */
+    McpTools::call(PolycartServer::class, $tool, $query)
         ->assertOk()
         ->assertSee('line.added');
 });
@@ -112,9 +134,9 @@ it('keeps Polycart out of the audit log while polycart.audit.enabled is off', fu
     Polycart::create('cart')->add(product());
 
     expect(AuditEntryModel::query()->where('source', 'polycart')->count())->toBe(0)
-        ->and((new PolycartServer(new FakeTransporter))->createContext()->tools()->contains(fn (mixed $tool): bool => $tool instanceof ListPolycartHistoryTool))->toBeFalse();
+        ->and(polycartHistoryTool())->toBeNull();
 
     signInToApi();
 
-    $this->getJson('/polycart/history')->assertNotFound();
+    $this->getJson(route('polycart.history.index'))->assertNotFound();
 });

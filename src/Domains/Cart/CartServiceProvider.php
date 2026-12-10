@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace RefactorCircus\Polycart\Domains\Cart;
 
-use RefactorCircus\Keystone\Audit\AuditHooks;
+use RefactorCircus\Keen\Audit\AuditHooks;
+use RefactorCircus\Keen\Facades\Keen;
 use RefactorCircus\Keystone\Support\ServiceProvider;
 use RefactorCircus\Polycart\Domains\Cart\Models\CartModel;
 
@@ -12,10 +13,10 @@ class CartServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
-        // How the audit log (refactor-circus/keen) names a cart: its label, else
-        // its id. Only while Polycart audits, known once every provider booted.
+        // How Keen's audit log names a cart: its label, else its id. Only
+        // while Polycart audits, known once every provider booted.
         $this->app->booted(function (): void {
-            if (! $this->package()->audits()) {
+            if (! Keen::audits($this->package())) {
                 return;
             }
 
