@@ -14,6 +14,6 @@ depends on: 1
 files: README.md, docs/sources-and-history.md, docs/cortex.md, docs/roles-and-permissions.md, resources/boost/skills/polycart-development/SKILL.md, UPGRADE.md, CHANGELOG.md
 criteria: 9
 
-- [ ] 2.1 Check DocsTest's assertions still hold for the changed wording
-- [ ] 2.2 Update docs, upgrade guide and changelog
-- [ ] 2.3 Run composer test:unit; all green
+- [x] 2.1 Check DocsTest's assertions still hold for the changed wording
+- [x] 2.2 Update docs, upgrade guide and changelog
+- [x] 2.3 Run composer test:unit; all green
