@@ -5,9 +5,9 @@ depends on: none
 files: composer.json, config/polycart.php, src/PolycartServiceProvider.php, src/Mcp/PolycartServer.php, tests/TestCase.php, tests/Pest.php, tests/HistoryOffTestCase.php, tests/Modes/HistoryOff/HistoryOffTest.php, tests/Feature/HistoryTest.php, tests/Feature/ComposerTest.php, tests/Cortex/CortexTest.php
 criteria: 1, 2, 3, 4, 5, 6, 7, 8
 
-- [ ] 1.1 Write tests for the history route/tool flags, the history-off mode, Cortex's tool list, the Keen requirement and the HTTP guard
-- [ ] 1.2 Require Keen ^4.0, refresh the local lock, add the config flags, register the route and the MCP tool
-- [ ] 1.3 Run composer test:unit; all green
+- [x] 1.1 Write tests for the history route/tool flags, the history-off mode, Cortex's tool list, the Keen requirement and the HTTP guard
+- [x] 1.2 Require Keen ^4.0, refresh the local lock, add the config flags, register the route and the MCP tool
+- [x] 1.3 Run composer test:unit; all green
 
 ## Group 2: Docs
 depends on: 1
