@@ -2,7 +2,7 @@
 
 When [`refactor-circus/cortex`](https://github.com/Refactor-Circus/cortex) is installed, it pulls Polycart from the suite's package registry and offers its MCP server to agents:
 
-- **Agents can manage carts.** Every Polycart MCP tool joins Cortex's tool registry as `polycart__{tool}` (`polycart__list-carts`, `polycart__add-lines`, `polycart__convert-cart`, ...), so it never collides with another package's tool of the same name; Polycart's own MCP server keeps the plain names. Give an agent those tools, and it can list, build, share and convert carts. While Polycart audits, Keen's `list-polycart-history-tool` on the same server is offered too, as `polycart__list-polycart-history-tool`.
+- **Agents can manage carts.** Every Polycart MCP tool joins Cortex's tool registry as `polycart__{tool}` (`polycart__list-carts`, `polycart__add-lines`, `polycart__convert-cart`, ...), so it never collides with another package's tool of the same name; Polycart's own MCP server keeps the plain names. Give an agent those tools, and it can list, build, share and convert carts. Cortex pulls the tools Polycart's server declares in `PolycartServer::TOOLS`; Keen's `list-polycart-history-tool`, which the server adds to its own context, is not among them.
 - **Instructions and descriptions can change without a deploy.** The Polycart server is registered with Cortex as `polycart`, so its instructions get Cortex's versioned, publishable overrides, and so does each tool's description. Published overrides are served both to MCP clients and to agents.
 - **Agent changes are traceable.** Anything an agent changes through a cart tool records `cortex` as its [source](sources-and-history.md), and as the surface of its audit entries.
 
@@ -28,7 +28,7 @@ That is all: Cortex finds Polycart in Keystone's package registry and registers 
 Offer agents a read-only subset:
 
 ```php
-'tools' => ['list-cart-types', 'list-carts', 'show-cart', 'list-members', 'list-polycart-history-tool'],
+'tools' => ['list-cart-types', 'list-carts', 'show-cart', 'list-members'],
 ```
 
 `polycart.cortex.tools` takes the plain names (`list-carts`, not `polycart__list-carts`). A server name, or a `polycart__{tool}` name, you registered with Cortex yourself, for example in Cortex's own config, keeps its registration: Cortex skips Polycart's and logs it.

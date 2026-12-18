@@ -1,5 +1,13 @@
 # Upgrade Guide
 
+## Upgrading to 4.0 from 3.x
+
+Polycart 4.0 builds on Keen 4.0, which no longer adds a history route or tool to other packages: Polycart now serves its own.
+
+1. **Require Keen 4.** `composer require refactor-circus/polycart:^4.0` brings `refactor-circus/keen` `^4.0`. Follow Keen's own upgrade guide for the host (remove `routes`, `mcp` and `except` from a published `config/keen.php`).
+2. **History flags.** `GET /polycart/history` (`polycart.history.index`) and `list-polycart-history-tool` keep their path, name and rules, and are on by default. Turn either off with `polycart.keen.history.routes` / `polycart.keen.history.mcp` (`POLYCART_KEEN_HISTORY_ROUTES`, `POLYCART_KEEN_HISTORY_MCP`); only the boolean `true` serves. Republish `config/polycart.php` or add the `keen` section to a published copy. Re-run `php artisan route:cache`.
+3. **Cortex agents no longer get the history tool.** Cortex pulls `PolycartServer::TOOLS`; drop `list-polycart-history-tool` from `polycart.cortex.tools` and from agents that named `polycart__list-polycart-history-tool`.
+
 ## Upgrading to 3.0 from 2.x
 
 Polycart 3.0 builds on Keystone 3.0, Keen 3.0 and Cortex 3.0. Keystone keeps only generic helpers, so the audit seams Polycart uses come from Keen, which Polycart now requires and which serves Polycart's history. Cortex offers Polycart to its agents on its own. No cart, line or member data changes.

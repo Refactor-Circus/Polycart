@@ -436,7 +436,7 @@ A shopper needs no permission to start, list and manage their own carts, or to u
 | `POST` | `/carts/{cart}/members` | Share with a `member_type` and `member_id` (a person or a scope) as a `role` |
 | `DELETE` | `/carts/{cart}/members/{member}` | Remove a member |
 | `PUT` | `/carts/{cart}/visibility` | Set `visibility` to `private`, `scope` or `boundary` |
-| `GET` | `/history` | Polycart's audit history, served by [refactor-circus/keen](https://github.com/Refactor-Circus/Keen) (installed with Polycart) behind the same middleware, filterable by `subject_type` and `subject_id` (one cart's history: its morph class and id), `action`; cursor paginated. The whole history needs `polycart.audit.view`, one cart's `view` on the cart. Answers `404` while `polycart.audit.enabled` is `false`. Named `polycart.history.index`. |
+| `GET` | `/history` | Polycart's audit history, which Polycart serves through [refactor-circus/keen](https://github.com/Refactor-Circus/Keen) (installed with Polycart) behind the same middleware while `polycart.keen.history.routes` is on, filterable by `subject_type` and `subject_id` (one cart's history: its morph class and id), `action`; cursor paginated. The whole history needs `polycart.audit.view`, one cart's `view` on the cart. Answers `404` while `polycart.audit.enabled` is `false`. Named `polycart.history.index`. |
 
 When a type refuses a request, the API returns `422` with a message that explains why, such as `A [quote] cart cannot move from [submitted] to [draft].`
 
@@ -552,7 +552,7 @@ The same operations are available as MCP tools, so an agent can manage carts:
 - `transition-cart`, `convert-cart`, `merge-carts`
 - `add-lines`, `update-lines`, `remove-lines`
 - `list-members`, `share-cart`, `unshare-cart`, `set-visibility`
-- `list-polycart-history-tool`, the audit history, for Polycart or one cart: added to the server by refactor-circus/keen, which is installed with Polycart, and offered while `polycart.audit.enabled` is on. It is decided like `GET /history`: `polycart.audit.view` for the whole history, `view` on the cart for one cart's.
+- `list-polycart-history-tool`, the audit history, for Polycart or one cart: Keen's tool, which Polycart's server adds to its context while `polycart.keen.history.mcp` and `polycart.audit.enabled` are on. It is decided like `GET /history`: `polycart.audit.view` for the whole history, `view` on the cart for one cart's.
 
 ```php
 'mcp' => [
@@ -582,7 +582,7 @@ The facade and the cart's own methods (`Polycart::create()`, `$cart->add()`, `$c
 
 When [`refactor-circus/cortex`](https://github.com/Refactor-Circus/cortex) is installed, it pulls Polycart from the suite's package registry on its own; Polycart calls nothing of Cortex's:
 
-- Every MCP tool joins Cortex's tool registry as `polycart__{tool}` (`polycart__add-lines`), tagged `polycart`, so **Cortex agents can manage carts**. They go through the same validation, authorization and add pipeline as MCP clients. Keen's `list-polycart-history-tool` is offered too (as `polycart__list-polycart-history-tool`) while Polycart audits.
+- Every MCP tool joins Cortex's tool registry as `polycart__{tool}` (`polycart__add-lines`), tagged `polycart`, so **Cortex agents can manage carts**. They go through the same validation, authorization and add pipeline as MCP clients. Cortex pulls the tools declared in `PolycartServer::TOOLS`, so the history tool stays on Polycart's own server.
 - The server is registered as `polycart`, so its **instructions and each tool's description can be overridden** with Cortex's versioned, publishable content.
 - Changes an agent makes record **`cortex` as their surface**, on the cart's `source` and in the audit log.
 
@@ -608,7 +608,7 @@ CartModel::query()->fromSource('mcp')->get();
 Keen::record('cart.exported')->on($cart)->with(['reference' => 'SO-1042'])->save();   // your own events
 ```
 
-Read a cart's history from `GET /polycart/history?subject_type=...&subject_id=...` or the `list-polycart-history-tool` MCP tool, both served by Keen. One cart's history needs `view` on the cart; Polycart's whole history needs `polycart.audit.view`.
+Read a cart's history from `GET /polycart/history?subject_type=...&subject_id=...` or the `list-polycart-history-tool` MCP tool, which Polycart serves through Keen while `polycart.keen.history.routes` / `polycart.keen.history.mcp` are on. One cart's history needs `view` on the cart; Polycart's whole history needs `polycart.audit.view`.
 
 **Full guide:** [Sources and history](docs/sources-and-history.md). It covers sources, every recorded action, where a cart came from, reading history, and upgrading from the old activity log.
 
@@ -642,7 +642,7 @@ The code is organised into domain modules under `src/Domains/{Domain}` (`Refacto
 | `Sharing` | `CartMemberModel`, sharing and visibility, `CartAccess` |
 | `Scope` | `CartPathModel`, the `ScopeTree`, `CartScope` and `CartParticipant` |
 
-Polycart stands on [refactor-circus/keystone](https://github.com/Refactor-Circus/Keystone), the runtime the Refactor Circus packages share: its HTTP and MCP request bases, MCP tool and server bases, authorizer, abilities and permissions, event contracts and model-event trait are used as they are. Cross-domain code stays outside the domains: the `Polycart` entry point and facade, `Mcp\Request` (Keystone's MCP request plus the `cortex` surface for agent calls and line reason codes), the MCP server, and `Support/` (morph lookups, table names and the base policy). Polycart ships no views, translations or PHP UI; the OpenAPI document, the TypeScript client (`client/`) and the Atrium module (`atrium/` sources, `dist/atrium/` build) sit beside the PHP code. Domain providers extend Keystone's `ServiceProvider` directly. Each change's history is refactor-circus/keen's: Polycart's events implement Keen's `Auditable`, its carts and lines are labelled through Keen's `AuditHooks`, and Keen serves the history route and tool under the rule Polycart registers with `Keen::authorizeHistory()`.
+Polycart stands on [refactor-circus/keystone](https://github.com/Refactor-Circus/Keystone), the runtime the Refactor Circus packages share: its HTTP and MCP request bases, MCP tool and server bases, authorizer, abilities and permissions, event contracts and model-event trait are used as they are. Cross-domain code stays outside the domains: the `Polycart` entry point and facade, `Mcp\Request` (Keystone's MCP request plus the `cortex` surface for agent calls and line reason codes), the MCP server, and `Support/` (morph lookups, table names and the base policy). Polycart ships no views, translations or PHP UI; the OpenAPI document, the TypeScript client (`client/`) and the Atrium module (`atrium/` sources, `dist/atrium/` build) sit beside the PHP code. Domain providers extend Keystone's `ServiceProvider` directly. Each change's history is refactor-circus/keen's: Polycart's events implement Keen's `Auditable`, its carts and lines are labelled through Keen's `AuditHooks`, and Polycart serves the history route (`Keen::historyRoutes()`) and tool (`Keen::historyTools()`) under the rule it registers with `Keen::authorizeHistory()`.
 
 ## Testing
 
