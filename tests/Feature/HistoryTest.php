@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Gate;
+use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Transport\FakeTransporter;
 use RefactorCircus\Keen\Facades\Keen;
 use RefactorCircus\Keystone\Testing\FakePermissions;
 use RefactorCircus\Polycart\Facades\Polycart;
@@ -16,6 +18,40 @@ it('declares no history tool of its own', function (): void {
 
 it('offers Keen\'s history tool on the server while Polycart audits', function (): void {
     expect(polycartHistoryTool()?->name())->toBe('list-polycart-history-tool');
+});
+
+it('adds the history tool once however often the context is built', function (): void {
+    $server = new PolycartServer(new FakeTransporter);
+    $server->createContext();
+
+    $names = $server->createContext()->tools()
+        ->filter(fn (mixed $tool): bool => $tool instanceof Tool && $tool->name() === 'list-polycart-history-tool');
+
+    expect($names)->toHaveCount(1);
+});
+
+it('offers no history tool while polycart.keen.history.mcp is off', function (mixed $flag): void {
+    config()->set('polycart.keen.history.mcp', $flag);
+
+    expect(polycartHistoryTool())->toBeNull();
+})->with([false, 'true', 1, null]);
+
+it('offers no history tool while Polycart does not audit', function (): void {
+    config()->set('polycart.audit.enabled', false);
+
+    expect(polycartHistoryTool())->toBeNull();
+});
+
+it('registers its history route inside its own API group', function (): void {
+    $route = app('router')->getRoutes()->getByName('polycart.history.index');
+
+    expect($route)->not->toBeNull()
+        ->and($route?->uri())->toBe('polycart/history')
+        ->and($route?->gatherMiddleware())->toContain('auth:api');
+});
+
+it('refuses a guest the history route', function (): void {
+    $this->getJson(route('polycart.history.index'))->assertUnauthorized();
 });
 
 it('lets every signed-in user read the history while authorization is off', function (): void {

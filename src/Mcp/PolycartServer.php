@@ -7,7 +7,9 @@ namespace RefactorCircus\Polycart\Mcp;
 use Laravel\Mcp\Server\Attributes\Instructions;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Version;
+use Laravel\Mcp\Server\ServerContext;
 use Laravel\Mcp\Server\Tool;
+use RefactorCircus\Keen\Facades\Keen;
 use RefactorCircus\Keystone\Mcp\Server;
 use RefactorCircus\Polycart\Domains\Cart\Mcp\Tools\ActiveCartTool;
 use RefactorCircus\Polycart\Domains\Cart\Mcp\Tools\CartStatsTool;
@@ -44,9 +46,10 @@ use RefactorCircus\Polycart\Domains\Sharing\Mcp\Tools\UnshareCartTool;
 final class PolycartServer extends Server
 {
     /**
-     * Every tool the server declares. Keen adds `list-polycart-history-tool`
-     * while Polycart audits, and Cortex, when installed, offers them all to
-     * its agents.
+     * Every tool the server declares. The context adds Keen's
+     * `list-polycart-history-tool` while Polycart audits and
+     * `polycart.keen.history.mcp` is on, and Cortex, when installed, offers
+     * the declared tools to its agents.
      *
      * @var array<int, class-string<Tool>>
      */
@@ -82,7 +85,18 @@ final class PolycartServer extends Server
     ];
 
     /**
-     * @var array<int, class-string<Tool>>
+     * @var array<int, class-string<Tool>|Tool>
      */
     protected array $tools = self::TOOLS;
+
+    /**
+     * The declared tools plus Keen's history tool, decided again for every
+     * context, so building one twice adds the history tool once.
+     */
+    public function createContext(): ServerContext
+    {
+        $this->tools = [...self::TOOLS, ...Keen::historyTools('polycart')];
+
+        return parent::createContext();
+    }
 }

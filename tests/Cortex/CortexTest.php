@@ -34,11 +34,11 @@ it('offers every cart tool to Cortex agents', function (): void {
     // Cortex namespaces every pulled tool by the package key.
     $names = array_map(fn (string $class): string => 'polycart__'.app($class)->name(), PolycartServer::TOOLS);
 
-    // Keen adds the history tool to the server while Polycart audits.
+    // Cortex pulls the declared tools; the history tool lives only on the server's own context.
     expect(array_diff($names, $tools->names()))->toBe([])
         ->and($tools->has('polycart__add-lines'))->toBeTrue()
         ->and($tools->has('polycart__cart-stats'))->toBeTrue()
-        ->and($tools->has('polycart__list-polycart-history-tool'))->toBeTrue()
+        ->and($tools->has('polycart__list-polycart-history-tool'))->toBeFalse()
         ->and(array_intersect($tools->names(), ['polycart__list-carts', 'polycart__share-cart', 'polycart__remove-lines']))->toHaveCount(3)
         ->and($tools->has('add-lines'))->toBeFalse()
         ->and($tools->get('polycart__create-cart'))->toBeInstanceOf(AgentTool::class);

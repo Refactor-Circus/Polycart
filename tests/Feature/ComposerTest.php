@@ -30,7 +30,7 @@ it('requires Keystone and Keen and no other suite package', function (): void {
     ksort($suite);
 
     expect($suite)->toBe([
-        'refactor-circus/keen' => '^3.0',
+        'refactor-circus/keen' => '^4.0',
         'refactor-circus/keystone' => '^3.0.1',
     ]);
 });

@@ -53,8 +53,11 @@ class PolycartServiceProvider extends PackageServiceProvider
         // The abilities Polycart checks, for a role store to list and grant.
         PolycartAbilities::define($this->app->make(Abilities::class));
 
-        // Keen serves Polycart's history route and tool; Polycart decides who reads it.
+        // Polycart serves its Keen history route and tool, and decides who reads it.
         $this->registerHistoryRule();
+        $this->loadApiRoutesFrom(static function (): void {
+            Keen::historyRoutes('polycart');
+        });
 
         // The Cart policy is registered for the base model, so it covers
         // every type's subclass.
@@ -76,7 +79,9 @@ class PolycartServiceProvider extends PackageServiceProvider
     }
 
     /**
-     * Who may read Polycart's history, which Keen serves: one record's
+     * Who may read Polycart's history, which Polycart serves through Keen
+     * (`GET /polycart/history` and `list-polycart-history-tool`, each while
+     * its `polycart.keen.history.*` flag is on): one record's
      * history, such as a cart's, needs `view` on it (`viewAny` on its class
      * once it is gone), the whole history the `polycart.audit.view` ability.
      * Guests are refused. With `polycart.authorization.enabled` off every

@@ -230,22 +230,36 @@ return [
     |
     | Polycart keeps no history of its own. refactor-circus/keen, the
     | suite's audit log, is installed with Polycart: it records every change
-    | Polycart makes and serves the history, through the
+    | Polycart makes. Polycart serves that history itself, through the
     | `GET /polycart/history` route (polycart.history.index, behind the JSON
     | API's middleware above) and the `list-polycart-history-tool` MCP tool.
     | Guests are refused; the whole history needs the polycart.audit.view
-    | ability, one cart's history `view` on that cart. Keen's `keen.history`
-    | config turns the route or tool off for every package.
+    | ability, one cart's history `view` on that cart. Keen's
+    | `keen.history.enabled` turns history off for every package.
     |
-    | enabled: On by default (POLYCART_AUDIT_ENABLED). Set it to false to
-    |          keep Polycart out of the audit log: Keen records nothing of
-    |          Polycart's, the history route answers 404 and the history
-    |          tool is not offered.
+    | enabled:              On by default (POLYCART_AUDIT_ENABLED). Set it to
+    |                       false to keep Polycart out of the audit log: Keen
+    |                       records nothing of Polycart's, the history route
+    |                       answers 404 and the history tool is not offered.
+    | keen.history.routes:  Whether Polycart registers its history route. On
+    |                       by default (POLYCART_KEEN_HISTORY_ROUTES); only
+    |                       the boolean true serves it. Read when the routes
+    |                       load, so re-run `route:cache` after changing it.
+    | keen.history.mcp:     Whether Polycart's MCP server offers the history
+    |                       tool. On by default (POLYCART_KEEN_HISTORY_MCP);
+    |                       only the boolean true offers it.
     |
     */
 
     'audit' => [
         'enabled' => filter_var(env('POLYCART_AUDIT_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+    ],
+
+    'keen' => [
+        'history' => [
+            'routes' => filter_var(env('POLYCART_KEEN_HISTORY_ROUTES', true), FILTER_VALIDATE_BOOLEAN),
+            'mcp' => filter_var(env('POLYCART_KEEN_HISTORY_MCP', true), FILTER_VALIDATE_BOOLEAN),
+        ],
     ],
 
     /*
