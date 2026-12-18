@@ -34,7 +34,7 @@ it('offers every cart tool to Cortex agents', function (): void {
     // Cortex namespaces every pulled tool by the package key.
     $names = array_map(fn (string $class): string => 'polycart__'.app($class)->name(), PolycartServer::TOOLS);
 
-    // Keen adds the history tool to the server while Polycart audits.
+    // Cortex 4 reads the server's context, so the history tool Polycart adds there is offered too.
     expect(array_diff($names, $tools->names()))->toBe([])
         ->and($tools->has('polycart__add-lines'))->toBeTrue()
         ->and($tools->has('polycart__cart-stats'))->toBeTrue()

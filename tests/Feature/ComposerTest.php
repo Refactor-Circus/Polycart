@@ -30,8 +30,8 @@ it('requires Keystone and Keen and no other suite package', function (): void {
     ksort($suite);
 
     expect($suite)->toBe([
-        'refactor-circus/keen' => '^3.0',
-        'refactor-circus/keystone' => '^3.0.1',
+        'refactor-circus/keen' => '^4.0',
+        'refactor-circus/keystone' => '^4.0',
     ]);
 });
 
@@ -41,8 +41,8 @@ it('suggests neither Keen nor Cortex', function (): void {
         ->not->toHaveKey('refactor-circus/cortex');
 });
 
-it('aliases dev-main to 3.0.x-dev', function (): void {
-    expect(composerSection('extra')['branch-alias'] ?? null)->toBe(['dev-main' => '3.0.x-dev']);
+it('aliases dev-main to 4.0.x-dev', function (): void {
+    expect(composerSection('extra')['branch-alias'] ?? null)->toBe(['dev-main' => '4.0.x-dev']);
 });
 
 it('names neither Atrium nor PennantPlus in any dependency list', function (string $section): void {
@@ -92,14 +92,14 @@ it('regenerates openapi.json and the client in client:generate', function (): vo
         ->and($steps[2])->toBe('npm --prefix client run generate');
 });
 
-it('requires Passport, the JSON API\'s default guard, and Keystone 3', function (): void {
+it('requires Passport, the JSON API\'s default guard, and Keystone 4', function (): void {
     expect(composerSection('require'))
         ->toHaveKey('laravel/passport', '^13.12')
-        ->toHaveKey('refactor-circus/keystone', '^3.0.1');
+        ->toHaveKey('refactor-circus/keystone', '^4.0');
 });
 
-it('builds against Cortex 3 to test its integration, with Keen required rather than a dev dependency', function (): void {
+it('builds against Cortex 4 to test its integration, with Keen required rather than a dev dependency', function (): void {
     expect(composerSection('require-dev'))
-        ->toHaveKey('refactor-circus/cortex', '^3.0')
+        ->toHaveKey('refactor-circus/cortex', '^4.0')
         ->not->toHaveKey('refactor-circus/keen');
 });

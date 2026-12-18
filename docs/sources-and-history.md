@@ -112,12 +112,12 @@ Keen::record('cart.exported')->source('polycart')->on($cart)->with(['reference' 
 
 ## Reading history
 
-Keen serves Polycart's history on Polycart's own surfaces, so Polycart declares no history route or tool of its own:
+Polycart serves its history through Keen on its own surfaces: its routes file calls `Keen::historyRoutes('polycart')` and its MCP server adds `Keen::historyTools('polycart')` when it builds a context. Each surface has its own flag, read strictly (only the boolean `true` serves):
 
 | Surface | Read |
 | --- | --- |
-| JSON API | `GET /polycart/history?subject_type=...&subject_id=...` (named `polycart.history.index`, behind `polycart.routes.middleware`), filterable by `action`, cursor paginated |
-| MCP | `list-polycart-history-tool` on Polycart's MCP server, with the same arguments |
+| JSON API | `GET /polycart/history?subject_type=...&subject_id=...` (named `polycart.history.index`, behind `polycart.routes.middleware`), filterable by `action`, cursor paginated, while `polycart.keen.history.routes` is on |
+| MCP | `list-polycart-history-tool` on Polycart's MCP server, with the same arguments, while `polycart.keen.history.mcp` is on |
 | Keen | Its own API and MCP tools, across every package |
 
 `subject_type` is the cart's morph class (`$cart->getMorphClass()`). Polycart decides who reads it, with the rule it registers through `Keen::authorizeHistory('polycart', ...)`:
@@ -127,7 +127,7 @@ Keen serves Polycart's history on Polycart's own surfaces, so Polycart declares 
 - Polycart's whole history needs the `polycart.audit.view` ability (granted to `admin`; see [Roles and permissions](roles-and-permissions.md#polycart-abilities)).
 - With `polycart.authorization.enabled` off, every signed-in user may read it.
 
-With `polycart.audit.enabled` off, the route answers 404 and the tool is not offered. Keen's `keen.history` config turns the history routes or tools off for every package.
+Both flags are on by default (`POLYCART_KEEN_HISTORY_ROUTES`, `POLYCART_KEEN_HISTORY_MCP`). With `polycart.audit.enabled` off, the route answers 404 and the tool is not offered. Keen's `keen.history.enabled` turns history off for every package. Re-run `php artisan route:cache` after changing the routes flag.
 
 Carts can still be listed by source: `CartModel::query()->fromSource('mcp')`, `GET /polycart/carts?source=mcp`, or `list-carts {source}`.
 
