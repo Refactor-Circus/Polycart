@@ -6,6 +6,7 @@ namespace RefactorCircus\Polycart\Tests;
 
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
+use Illuminate\Support\Facades\Http;
 use Laravel\Mcp\Server\McpServiceProvider;
 use Laravel\Passport\PassportServiceProvider;
 use Orchestra\Testbench\TestCase as Orchestra;
@@ -54,6 +55,16 @@ abstract class TestCase extends Orchestra
             KeenServiceProvider::class,
             PolycartServiceProvider::class,
         ];
+    }
+
+    /**
+     * No test reaches the network: an HTTP call without a fake fails.
+     */
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Http::preventStrayRequests();
     }
 
     /**
