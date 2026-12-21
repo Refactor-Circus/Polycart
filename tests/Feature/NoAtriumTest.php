@@ -55,9 +55,10 @@ it('mentions Atrium nowhere in the PHP package, its workbench or its build files
 
     // The Atrium module is JavaScript (atrium/, dist/atrium/) and is allowed to
     // name Atrium where it is declared, shipped and built: composer.json's
-    // extra.atrium block, the /atrium export-ignore and the ui workflow.
+    // extra.atrium block, the /atrium export-ignore, the ui workflow and the a11y
+    // workflow that checks the module's screens in Atrium's shell.
     $paths = ['src', 'config', 'database', 'workbench', 'testbench.yaml', 'phpunit.xml.dist', '.github'];
-    $allowed = ['.github/workflows/ui.yml'];
+    $allowed = ['.github/workflows/ui.yml', '.github/workflows/a11y.yml'];
 
     $mentions = [];
 
