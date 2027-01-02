@@ -9,7 +9,9 @@ use Illuminate\Support\Arr;
 use RefactorCircus\Polycart\Domains\Cart\Data\UpdateCartData;
 use RefactorCircus\Polycart\Domains\Cart\Events\CartUpdatedActionEvent;
 use RefactorCircus\Polycart\Domains\Cart\Events\CartUpdatingActionEvent;
+use RefactorCircus\Polycart\Domains\Cart\Events\CartUpdatingFailedActionEvent;
 use RefactorCircus\Polycart\Domains\Cart\Models\CartModel;
+use Throwable;
 
 /**
  * Change a cart's label or meta.
@@ -25,7 +27,13 @@ final class UpdateCartAction
     {
         CartUpdatingActionEvent::dispatch($cart, $data);
 
-        $result = $this->perform($cart, $data);
+        try {
+            $result = $this->perform($cart, $data);
+        } catch (Throwable $exception) {
+            CartUpdatingFailedActionEvent::dispatch($exception, $cart, $data);
+
+            throw $exception;
+        }
 
         CartUpdatedActionEvent::dispatch($result, array_keys(Arr::only($result->getChanges(), ['label', 'meta'])));
 

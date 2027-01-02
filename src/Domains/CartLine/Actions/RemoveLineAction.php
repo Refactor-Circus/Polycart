@@ -7,7 +7,9 @@ namespace RefactorCircus\Polycart\Domains\CartLine\Actions;
 use Illuminate\Database\ConnectionInterface;
 use RefactorCircus\Polycart\Domains\CartLine\Events\LineRemovedActionEvent;
 use RefactorCircus\Polycart\Domains\CartLine\Events\LineRemovingActionEvent;
+use RefactorCircus\Polycart\Domains\CartLine\Events\LineRemovingFailedActionEvent;
 use RefactorCircus\Polycart\Domains\CartLine\Models\CartLineModel;
+use Throwable;
 
 final class RemoveLineAction
 {
@@ -20,7 +22,13 @@ final class RemoveLineAction
 
         LineRemovingActionEvent::dispatch($cart, $line);
 
-        $this->perform($line);
+        try {
+            $this->perform($line);
+        } catch (Throwable $exception) {
+            LineRemovingFailedActionEvent::dispatch($exception, $cart, $line);
+
+            throw $exception;
+        }
 
         LineRemovedActionEvent::dispatch($cart, $lineId);
     }

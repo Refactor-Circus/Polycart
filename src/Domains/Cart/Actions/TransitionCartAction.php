@@ -8,8 +8,10 @@ use Illuminate\Database\ConnectionInterface;
 use RefactorCircus\Polycart\Domains\Cart\Data\TransitionCartData;
 use RefactorCircus\Polycart\Domains\Cart\Events\CartTransitionedActionEvent;
 use RefactorCircus\Polycart\Domains\Cart\Events\CartTransitioningActionEvent;
+use RefactorCircus\Polycart\Domains\Cart\Events\CartTransitioningFailedActionEvent;
 use RefactorCircus\Polycart\Domains\Cart\Exceptions\InvalidTransitionException;
 use RefactorCircus\Polycart\Domains\Cart\Models\CartModel;
+use Throwable;
 
 /**
  * Move a cart to another status of its own type.
@@ -24,7 +26,13 @@ final class TransitionCartAction
 
         CartTransitioningActionEvent::dispatch($cart, $data);
 
-        $result = $this->perform($cart, $data->status);
+        try {
+            $result = $this->perform($cart, $data->status);
+        } catch (Throwable $exception) {
+            CartTransitioningFailedActionEvent::dispatch($exception, $cart, $data);
+
+            throw $exception;
+        }
 
         CartTransitionedActionEvent::dispatch($result, $from, (string) $result->status);
 

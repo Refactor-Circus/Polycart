@@ -10,8 +10,10 @@ use RefactorCircus\Polycart\Domains\Cart\Models\CartModel;
 use RefactorCircus\Polycart\Domains\CartLine\Data\AddLinesData;
 use RefactorCircus\Polycart\Domains\CartLine\Events\LinesAddedActionEvent;
 use RefactorCircus\Polycart\Domains\CartLine\Events\LinesAddingActionEvent;
+use RefactorCircus\Polycart\Domains\CartLine\Events\LinesAddingFailedActionEvent;
 use RefactorCircus\Polycart\Domains\CartLine\Exceptions\LineRejectedException;
 use RefactorCircus\Polycart\Domains\CartLine\Models\CartLineModel;
+use Throwable;
 
 /**
  * Add several lines to a cart at once, all or nothing.
@@ -39,7 +41,13 @@ final class AddLinesAction
     {
         LinesAddingActionEvent::dispatch($cart, $data);
 
-        $result = $this->perform($cart, $data);
+        try {
+            $result = $this->perform($cart, $data);
+        } catch (Throwable $exception) {
+            LinesAddingFailedActionEvent::dispatch($exception, $cart, $data);
+
+            throw $exception;
+        }
 
         LinesAddedActionEvent::dispatch($cart, $result);
 

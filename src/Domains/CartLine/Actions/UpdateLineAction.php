@@ -8,7 +8,9 @@ use Illuminate\Database\ConnectionInterface;
 use RefactorCircus\Polycart\Domains\CartLine\Data\UpdateLineData;
 use RefactorCircus\Polycart\Domains\CartLine\Events\LineUpdatedActionEvent;
 use RefactorCircus\Polycart\Domains\CartLine\Events\LineUpdatingActionEvent;
+use RefactorCircus\Polycart\Domains\CartLine\Events\LineUpdatingFailedActionEvent;
 use RefactorCircus\Polycart\Domains\CartLine\Models\CartLineModel;
+use Throwable;
 
 /**
  * Change a line's quantity, removing it when the quantity reaches zero.
@@ -26,7 +28,13 @@ final class UpdateLineAction
 
         LineUpdatingActionEvent::dispatch($cart, $line, $data);
 
-        $result = $this->perform($line, $data->quantity, $data->unitPrice);
+        try {
+            $result = $this->perform($line, $data->quantity, $data->unitPrice);
+        } catch (Throwable $exception) {
+            LineUpdatingFailedActionEvent::dispatch($exception, $cart, $line, $data);
+
+            throw $exception;
+        }
 
         LineUpdatedActionEvent::dispatch($cart, $result);
 

@@ -13,8 +13,10 @@ use RefactorCircus\Polycart\Domains\Scope\Services\ScopeTree;
 use RefactorCircus\Polycart\Domains\Sharing\Data\ShareCartData;
 use RefactorCircus\Polycart\Domains\Sharing\Events\CartSharedActionEvent;
 use RefactorCircus\Polycart\Domains\Sharing\Events\CartSharingActionEvent;
+use RefactorCircus\Polycart\Domains\Sharing\Events\CartSharingFailedActionEvent;
 use RefactorCircus\Polycart\Domains\Sharing\Exceptions\SharingException;
 use RefactorCircus\Polycart\Domains\Sharing\Models\CartMemberModel;
+use Throwable;
 
 /**
  * Share a cart with someone, or a whole scope, inside the cart's boundary.
@@ -32,7 +34,13 @@ final class ShareCartAction
     {
         CartSharingActionEvent::dispatch($cart, $member, $data);
 
-        $result = $this->perform($cart, $member, $data->role);
+        try {
+            $result = $this->perform($cart, $member, $data->role);
+        } catch (Throwable $exception) {
+            CartSharingFailedActionEvent::dispatch($exception, $cart, $member, $data);
+
+            throw $exception;
+        }
 
         CartSharedActionEvent::dispatch($cart, $result);
 

@@ -655,8 +655,27 @@ Each of these can be turned on and off. With [Laravel Pennant](https://laravel.c
 | `polycart.history.api` | `keen.history.routes` | on | The route that lists this package's history, served through Keen |
 | `polycart.history.mcp` | `keen.history.mcp` | on | The history tool on the MCP server |
 | `polycart.cortex` | `cortex.enabled` | on | Offering the MCP server and its tools to agents, with Cortex installed. One value for everyone |
+| `polycart.spotlight` | `spotlight.enabled` | on | Tracking this package's events with Spotlight, when it is installed |
 
 `Feature::for(null)->activate('polycart.api')` sets a flag for everyone, and `Feature::for($user)->activate(...)` for one user. Pennant's own `database` store keeps what it has already given each user, so there also call `Feature::activateForEveryone('polycart.api')`. With Pennant every route is registered and answers 404 while its flag is off. A flag says whether a feature exists; permissions still decide who may use it.
+
+## Failed actions and analytics
+
+Every action that fires an event when it starts and when it finishes also fires one when it fails: `...FailedActionEvent`, named after the starting event. It carries the exception first, then what the starting event carried, and the exception still reaches the caller. Failed events fire at once, not after a commit, since the action's own work was rolled back.
+
+```php
+use RefactorCircus\Polycart\Domains\Cart\Events\CartCreatingFailedActionEvent;
+
+Event::listen(function (CartCreatingFailedActionEvent $event): void {
+    report_to_ops($event->exception);
+});
+```
+
+An exception often cannot be serialized, so in a queued listener copy what you need from it first. Listen for every failure in the suite with `RefactorCircus\Keystone\Contracts\ActionFailedEvent`.
+
+With `keen.failures` on, [Keen](https://github.com/Refactor-Circus/Keen) records failed actions in the audit log too, without the message or the input.
+
+With [Spotlight](https://github.com/Refactor-Circus/Spotlight) installed, the events named in `polycart.spotlight.events` are tracked for signed-in users. Set `POLYCART_SPOTLIGHT_ENABLED=false`, or turn off the `polycart.spotlight` flag, to stop. Polycart does not require Spotlight.
 
 ## Testing
 

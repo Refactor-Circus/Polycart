@@ -9,9 +9,11 @@ use RefactorCircus\Polycart\Domains\Cart\Models\CartModel;
 use RefactorCircus\Polycart\Domains\CartLine\Data\RemoveLinesData;
 use RefactorCircus\Polycart\Domains\CartLine\Events\LinesRemovedActionEvent;
 use RefactorCircus\Polycart\Domains\CartLine\Events\LinesRemovingActionEvent;
+use RefactorCircus\Polycart\Domains\CartLine\Events\LinesRemovingFailedActionEvent;
 use RefactorCircus\Polycart\Domains\CartLine\Exceptions\LineRejectedException;
 use RefactorCircus\Polycart\Domains\CartLine\Models\CartLineModel;
 use RefactorCircus\Polycart\Domains\CartLine\Support\LineLookup;
+use Throwable;
 
 /**
  * Remove several lines at once, all or nothing.
@@ -32,7 +34,13 @@ final class RemoveLinesAction
     {
         LinesRemovingActionEvent::dispatch($cart, $data);
 
-        $result = $this->perform($cart, $data->lines);
+        try {
+            $result = $this->perform($cart, $data->lines);
+        } catch (Throwable $exception) {
+            LinesRemovingFailedActionEvent::dispatch($exception, $cart, $data);
+
+            throw $exception;
+        }
 
         LinesRemovedActionEvent::dispatch($result, array_map(fn (CartLineModel|string $line): string => $line instanceof CartLineModel ? $line->id : $line, $data->lines));
 

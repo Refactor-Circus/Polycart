@@ -13,9 +13,11 @@ use RefactorCircus\Polycart\Domains\Cart\Models\CartModel;
 use RefactorCircus\Polycart\Domains\CartLine\Data\AddLineData;
 use RefactorCircus\Polycart\Domains\CartLine\Events\LineAddedActionEvent;
 use RefactorCircus\Polycart\Domains\CartLine\Events\LineAddingActionEvent;
+use RefactorCircus\Polycart\Domains\CartLine\Events\LineAddingFailedActionEvent;
 use RefactorCircus\Polycart\Domains\CartLine\Exceptions\LineRejectedException;
 use RefactorCircus\Polycart\Domains\CartLine\Models\CartLineModel;
 use RefactorCircus\Polycart\Domains\CartLine\Support\PendingLine;
+use Throwable;
 
 /**
  * Put something in a cart by sending it through the cart type's stages.
@@ -36,7 +38,13 @@ final class AddLineAction
     {
         LineAddingActionEvent::dispatch($cart, $data);
 
-        $result = $this->perform($cart, $data);
+        try {
+            $result = $this->perform($cart, $data);
+        } catch (Throwable $exception) {
+            LineAddingFailedActionEvent::dispatch($exception, $cart, $data);
+
+            throw $exception;
+        }
 
         LineAddedActionEvent::dispatch($cart, $result, ! $result->wasRecentlyCreated);
 

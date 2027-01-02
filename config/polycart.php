@@ -2,13 +2,29 @@
 
 declare(strict_types=1);
 
+use RefactorCircus\Polycart\Domains\Cart\Events\CartClearedActionEvent;
+use RefactorCircus\Polycart\Domains\Cart\Events\CartConvertedActionEvent;
+use RefactorCircus\Polycart\Domains\Cart\Events\CartCreatedActionEvent;
+use RefactorCircus\Polycart\Domains\Cart\Events\CartDeletedActionEvent;
+use RefactorCircus\Polycart\Domains\Cart\Events\CartsMergedActionEvent;
+use RefactorCircus\Polycart\Domains\Cart\Events\CartTransitionedActionEvent;
+use RefactorCircus\Polycart\Domains\Cart\Events\CartUpdatedActionEvent;
 use RefactorCircus\Polycart\Domains\Cart\Models\CartModel;
 use RefactorCircus\Polycart\Domains\Cart\Policies\CartPolicy;
+use RefactorCircus\Polycart\Domains\CartLine\Events\LineAddedActionEvent;
+use RefactorCircus\Polycart\Domains\CartLine\Events\LineRemovedActionEvent;
+use RefactorCircus\Polycart\Domains\CartLine\Events\LinesAddedActionEvent;
+use RefactorCircus\Polycart\Domains\CartLine\Events\LinesRemovedActionEvent;
+use RefactorCircus\Polycart\Domains\CartLine\Events\LinesUpdatedActionEvent;
+use RefactorCircus\Polycart\Domains\CartLine\Events\LineUpdatedActionEvent;
 use RefactorCircus\Polycart\Domains\CartLine\Models\CartLineModel;
 use RefactorCircus\Polycart\Domains\CartLine\Policies\CartLinePolicy;
 use RefactorCircus\Polycart\Domains\CartType\Support\ShoppingCart;
 use RefactorCircus\Polycart\Domains\Scope\Models\CartPathModel;
 use RefactorCircus\Polycart\Domains\Scope\Policies\CartPathPolicy;
+use RefactorCircus\Polycart\Domains\Sharing\Events\CartSharedActionEvent;
+use RefactorCircus\Polycart\Domains\Sharing\Events\CartUnsharedActionEvent;
+use RefactorCircus\Polycart\Domains\Sharing\Events\VisibilityChangedActionEvent;
 use RefactorCircus\Polycart\Domains\Sharing\Models\CartMemberModel;
 use RefactorCircus\Polycart\Domains\Sharing\Policies\CartMemberPolicy;
 
@@ -259,6 +275,48 @@ return [
         'history' => [
             'routes' => filter_var(env('POLYCART_KEEN_HISTORY_ROUTES', true), FILTER_VALIDATE_BOOLEAN),
             'mcp' => filter_var(env('POLYCART_KEEN_HISTORY_MCP', true), FILTER_VALIDATE_BOOLEAN),
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Spotlight
+    |--------------------------------------------------------------------------
+    |
+    | refactor-circus/spotlight, the suite's analytics, tracks these events
+    | for signed-in users when it is installed. Without it, nothing reads
+    | this section.
+    |
+    | enabled: On by default (POLYCART_SPOTLIGHT_ENABLED). With Laravel Pennant
+    |          this is only the starting value of `polycart.spotlight`.
+    | events:  The events to track, by class, and the name of each in your
+    |          analytics. Each stores the keys of its models and its enums,
+    |          numbers and booleans, never text. Remove a line to stop
+    |          tracking it, or add any other event of Polycart's, such as a
+    |          failed one (`...FailedActionEvent`). `spotlight.events` in
+    |          Spotlight's own config wins over this list.
+    |
+    */
+
+    'spotlight' => [
+        'enabled' => filter_var(env('POLYCART_SPOTLIGHT_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+        'events' => [
+            CartCreatedActionEvent::class => 'Cart Created',
+            CartUpdatedActionEvent::class => 'Cart Updated',
+            CartClearedActionEvent::class => 'Cart Cleared',
+            CartDeletedActionEvent::class => 'Cart Deleted',
+            CartConvertedActionEvent::class => 'Cart Converted',
+            CartTransitionedActionEvent::class => 'Cart Transitioned',
+            CartsMergedActionEvent::class => 'Carts Merged',
+            CartSharedActionEvent::class => 'Cart Shared',
+            CartUnsharedActionEvent::class => 'Cart Unshared',
+            VisibilityChangedActionEvent::class => 'Cart Visibility Changed',
+            LineAddedActionEvent::class => 'Cart Line Added',
+            LinesAddedActionEvent::class => 'Cart Lines Added',
+            LineUpdatedActionEvent::class => 'Cart Line Updated',
+            LinesUpdatedActionEvent::class => 'Cart Lines Updated',
+            LineRemovedActionEvent::class => 'Cart Line Removed',
+            LinesRemovedActionEvent::class => 'Cart Lines Removed',
         ],
     ],
 

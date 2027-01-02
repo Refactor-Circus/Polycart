@@ -7,10 +7,12 @@ namespace RefactorCircus\Polycart\Domains\Cart\Actions;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use RefactorCircus\Polycart\Domains\Cart\Events\CartStatsShowingActionEvent;
+use RefactorCircus\Polycart\Domains\Cart\Events\CartStatsShowingFailedActionEvent;
 use RefactorCircus\Polycart\Domains\Cart\Events\CartStatsShownActionEvent;
 use RefactorCircus\Polycart\Domains\Cart\Models\CartModel;
 use RefactorCircus\Polycart\Domains\Cart\Support\CartStats;
 use RefactorCircus\Polycart\Domains\CartType\Services\CartTypeRegistry;
+use Throwable;
 
 /**
  * The carts at a glance: how many unexpired carts each registered type has,
@@ -33,7 +35,13 @@ final class ShowCartStatsAction
     {
         CartStatsShowingActionEvent::dispatch($viewer);
 
-        $result = $this->perform($viewer);
+        try {
+            $result = $this->perform($viewer);
+        } catch (Throwable $exception) {
+            CartStatsShowingFailedActionEvent::dispatch($exception, $viewer);
+
+            throw $exception;
+        }
 
         CartStatsShownActionEvent::dispatch($result, $viewer);
 

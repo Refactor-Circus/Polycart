@@ -8,8 +8,10 @@ use Illuminate\Database\ConnectionInterface;
 use RefactorCircus\Polycart\Domains\Cart\Models\CartModel;
 use RefactorCircus\Polycart\Domains\Sharing\Events\CartUnsharedActionEvent;
 use RefactorCircus\Polycart\Domains\Sharing\Events\CartUnsharingActionEvent;
+use RefactorCircus\Polycart\Domains\Sharing\Events\CartUnsharingFailedActionEvent;
 use RefactorCircus\Polycart\Domains\Sharing\Exceptions\SharingException;
 use RefactorCircus\Polycart\Domains\Sharing\Models\CartMemberModel;
+use Throwable;
 
 /**
  * Take a member off a cart. The last member holding the type's top role
@@ -26,7 +28,13 @@ final class UnshareCartAction
 
         CartUnsharingActionEvent::dispatch($cart, $member);
 
-        $this->perform($cart, $member);
+        try {
+            $this->perform($cart, $member);
+        } catch (Throwable $exception) {
+            CartUnsharingFailedActionEvent::dispatch($exception, $cart, $member);
+
+            throw $exception;
+        }
 
         CartUnsharedActionEvent::dispatch($cart, $memberType, $memberId);
     }

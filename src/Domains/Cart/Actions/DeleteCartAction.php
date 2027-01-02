@@ -7,7 +7,9 @@ namespace RefactorCircus\Polycart\Domains\Cart\Actions;
 use Illuminate\Database\ConnectionInterface;
 use RefactorCircus\Polycart\Domains\Cart\Events\CartDeletedActionEvent;
 use RefactorCircus\Polycart\Domains\Cart\Events\CartDeletingActionEvent;
+use RefactorCircus\Polycart\Domains\Cart\Events\CartDeletingFailedActionEvent;
 use RefactorCircus\Polycart\Domains\Cart\Models\CartModel;
+use Throwable;
 
 /**
  * Soft-delete a cart. Its lines stay with it until it is pruned.
@@ -20,7 +22,13 @@ final class DeleteCartAction
     {
         CartDeletingActionEvent::dispatch($cart);
 
-        $this->perform($cart);
+        try {
+            $this->perform($cart);
+        } catch (Throwable $exception) {
+            CartDeletingFailedActionEvent::dispatch($exception, $cart);
+
+            throw $exception;
+        }
 
         CartDeletedActionEvent::dispatch($cart);
     }
