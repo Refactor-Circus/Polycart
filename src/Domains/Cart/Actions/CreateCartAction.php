@@ -9,12 +9,14 @@ use Illuminate\Database\Eloquent\Model;
 use RefactorCircus\Polycart\Domains\Cart\Data\CreateCartData;
 use RefactorCircus\Polycart\Domains\Cart\Events\CartCreatedActionEvent;
 use RefactorCircus\Polycart\Domains\Cart\Events\CartCreatingActionEvent;
+use RefactorCircus\Polycart\Domains\Cart\Events\CartCreatingFailedActionEvent;
 use RefactorCircus\Polycart\Domains\Cart\Models\CartModel;
 use RefactorCircus\Polycart\Domains\CartType\Services\CartTypeRegistry;
 use RefactorCircus\Polycart\Domains\Scope\Contracts\CartParticipant;
 use RefactorCircus\Polycart\Domains\Scope\Contracts\CartScope;
 use RefactorCircus\Polycart\Domains\Scope\Exceptions\InvalidScopeException;
 use RefactorCircus\Polycart\Domains\Scope\Services\ScopeTree;
+use Throwable;
 
 /**
  * Start a new cart of a type, hydrated as that type's model.
@@ -35,7 +37,13 @@ final class CreateCartAction
     {
         CartCreatingActionEvent::dispatch($data, $owner, $scope);
 
-        $result = $this->perform($data, $owner, $scope);
+        try {
+            $result = $this->perform($data, $owner, $scope);
+        } catch (Throwable $exception) {
+            CartCreatingFailedActionEvent::dispatch($exception, $data, $owner, $scope);
+
+            throw $exception;
+        }
 
         CartCreatedActionEvent::dispatch($result);
 

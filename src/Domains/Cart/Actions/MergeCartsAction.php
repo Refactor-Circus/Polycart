@@ -7,10 +7,12 @@ namespace RefactorCircus\Polycart\Domains\Cart\Actions;
 use Illuminate\Database\ConnectionInterface;
 use RefactorCircus\Polycart\Domains\Cart\Events\CartsMergedActionEvent;
 use RefactorCircus\Polycart\Domains\Cart\Events\CartsMergingActionEvent;
+use RefactorCircus\Polycart\Domains\Cart\Events\CartsMergingFailedActionEvent;
 use RefactorCircus\Polycart\Domains\Cart\Models\CartModel;
 use RefactorCircus\Polycart\Domains\CartLine\Actions\AddLineAction;
 use RefactorCircus\Polycart\Domains\CartLine\Data\AddLineData;
 use RefactorCircus\Polycart\Domains\Scope\Exceptions\InvalidScopeException;
+use Throwable;
 
 /**
  * Move every line of one cart into another, then delete the first.
@@ -30,7 +32,13 @@ final class MergeCartsAction
     {
         CartsMergingActionEvent::dispatch($from, $into);
 
-        $result = $this->perform($from, $into);
+        try {
+            $result = $this->perform($from, $into);
+        } catch (Throwable $exception) {
+            CartsMergingFailedActionEvent::dispatch($exception, $from, $into);
+
+            throw $exception;
+        }
 
         CartsMergedActionEvent::dispatch($from, $result);
 

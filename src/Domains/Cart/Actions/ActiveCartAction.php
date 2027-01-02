@@ -9,8 +9,10 @@ use RefactorCircus\Polycart\Domains\Cart\Data\ActiveCartData;
 use RefactorCircus\Polycart\Domains\Cart\Data\CreateCartData;
 use RefactorCircus\Polycart\Domains\Cart\Events\ActiveCartResolvedActionEvent;
 use RefactorCircus\Polycart\Domains\Cart\Events\ActiveCartResolvingActionEvent;
+use RefactorCircus\Polycart\Domains\Cart\Events\ActiveCartResolvingFailedActionEvent;
 use RefactorCircus\Polycart\Domains\Cart\Models\CartModel;
 use RefactorCircus\Polycart\Domains\CartType\Services\CartTypeRegistry;
+use Throwable;
 
 /**
  * An owner's current cart of a type in a scope, started if they have none.
@@ -34,7 +36,13 @@ final class ActiveCartAction
     {
         ActiveCartResolvingActionEvent::dispatch($data, $owner, $scope);
 
-        $result = $this->perform($data->type, $owner, $scope);
+        try {
+            $result = $this->perform($data->type, $owner, $scope);
+        } catch (Throwable $exception) {
+            ActiveCartResolvingFailedActionEvent::dispatch($exception, $data, $owner, $scope);
+
+            throw $exception;
+        }
 
         ActiveCartResolvedActionEvent::dispatch($result);
 

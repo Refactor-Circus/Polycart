@@ -8,7 +8,9 @@ use Illuminate\Database\Eloquent\Collection;
 use RefactorCircus\Polycart\Domains\Cart\Models\CartModel;
 use RefactorCircus\Polycart\Domains\Sharing\Events\MembersListedActionEvent;
 use RefactorCircus\Polycart\Domains\Sharing\Events\MembersListingActionEvent;
+use RefactorCircus\Polycart\Domains\Sharing\Events\MembersListingFailedActionEvent;
 use RefactorCircus\Polycart\Domains\Sharing\Models\CartMemberModel;
+use Throwable;
 
 final class ListMembersAction
 {
@@ -19,7 +21,13 @@ final class ListMembersAction
     {
         MembersListingActionEvent::dispatch($cart);
 
-        $result = $this->perform($cart);
+        try {
+            $result = $this->perform($cart);
+        } catch (Throwable $exception) {
+            MembersListingFailedActionEvent::dispatch($exception, $cart);
+
+            throw $exception;
+        }
 
         MembersListedActionEvent::dispatch($cart, $result);
 

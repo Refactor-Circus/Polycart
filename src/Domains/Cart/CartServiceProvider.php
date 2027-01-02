@@ -16,7 +16,7 @@ class CartServiceProvider extends ServiceProvider
         // How Keen's audit log names a cart: its label, else its id. Only
         // while Polycart audits, known once every provider booted.
         $this->app->booted(function (): void {
-            if (! Keen::audits($this->package())) {
+            if (! Keen::mayAudit($this->package())) {
                 return;
             }
 

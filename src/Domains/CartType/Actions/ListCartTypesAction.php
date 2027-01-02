@@ -6,8 +6,10 @@ namespace RefactorCircus\Polycart\Domains\CartType\Actions;
 
 use RefactorCircus\Polycart\Domains\CartType\Events\CartTypesListedActionEvent;
 use RefactorCircus\Polycart\Domains\CartType\Events\CartTypesListingActionEvent;
+use RefactorCircus\Polycart\Domains\CartType\Events\CartTypesListingFailedActionEvent;
 use RefactorCircus\Polycart\Domains\CartType\Services\CartTypeRegistry;
 use RefactorCircus\Polycart\Domains\CartType\Support\CartType;
+use Throwable;
 
 final class ListCartTypesAction
 {
@@ -20,7 +22,13 @@ final class ListCartTypesAction
     {
         CartTypesListingActionEvent::dispatch();
 
-        $result = $this->perform();
+        try {
+            $result = $this->perform();
+        } catch (Throwable $exception) {
+            CartTypesListingFailedActionEvent::dispatch($exception);
+
+            throw $exception;
+        }
 
         CartTypesListedActionEvent::dispatch($result);
 

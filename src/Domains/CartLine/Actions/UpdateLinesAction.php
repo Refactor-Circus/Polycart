@@ -10,9 +10,11 @@ use RefactorCircus\Polycart\Domains\CartLine\Data\LineChangeData;
 use RefactorCircus\Polycart\Domains\CartLine\Data\UpdateLinesData;
 use RefactorCircus\Polycart\Domains\CartLine\Events\LinesUpdatedActionEvent;
 use RefactorCircus\Polycart\Domains\CartLine\Events\LinesUpdatingActionEvent;
+use RefactorCircus\Polycart\Domains\CartLine\Events\LinesUpdatingFailedActionEvent;
 use RefactorCircus\Polycart\Domains\CartLine\Exceptions\LineRejectedException;
 use RefactorCircus\Polycart\Domains\CartLine\Models\CartLineModel;
 use RefactorCircus\Polycart\Domains\CartLine\Support\LineLookup;
+use Throwable;
 
 /**
  * Change several lines' quantities or prices at once, all or nothing.
@@ -34,7 +36,13 @@ final class UpdateLinesAction
     {
         LinesUpdatingActionEvent::dispatch($cart, $data);
 
-        $result = $this->perform($cart, $data);
+        try {
+            $result = $this->perform($cart, $data);
+        } catch (Throwable $exception) {
+            LinesUpdatingFailedActionEvent::dispatch($exception, $cart, $data);
+
+            throw $exception;
+        }
 
         LinesUpdatedActionEvent::dispatch($result);
 

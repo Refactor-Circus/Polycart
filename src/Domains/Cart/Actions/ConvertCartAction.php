@@ -10,11 +10,13 @@ use RefactorCircus\Keystone\Support\Surface;
 use RefactorCircus\Polycart\Domains\Cart\Data\ConvertCartData;
 use RefactorCircus\Polycart\Domains\Cart\Events\CartConvertedActionEvent;
 use RefactorCircus\Polycart\Domains\Cart\Events\CartConvertingActionEvent;
+use RefactorCircus\Polycart\Domains\Cart\Events\CartConvertingFailedActionEvent;
 use RefactorCircus\Polycart\Domains\Cart\Exceptions\InvalidConversionException;
 use RefactorCircus\Polycart\Domains\Cart\Models\CartModel;
 use RefactorCircus\Polycart\Domains\CartType\Services\CartTypeRegistry;
 use RefactorCircus\Polycart\Domains\CartType\Support\CartType;
 use RefactorCircus\Polycart\Domains\Sharing\Models\CartMemberModel;
+use Throwable;
 
 /**
  * Turn a cart into another type: a cart into a quote, a quote into an order.
@@ -39,7 +41,13 @@ final class ConvertCartAction
 
         CartConvertingActionEvent::dispatch($cart, $data);
 
-        $result = $this->perform($cart, $data->to, $data->copy);
+        try {
+            $result = $this->perform($cart, $data->to, $data->copy);
+        } catch (Throwable $exception) {
+            CartConvertingFailedActionEvent::dispatch($exception, $cart, $data);
+
+            throw $exception;
+        }
 
         CartConvertedActionEvent::dispatch($cart, $result, $from, $data->to, $data->copy);
 

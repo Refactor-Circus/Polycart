@@ -10,9 +10,11 @@ use Illuminate\Database\Eloquent\Model;
 use RefactorCircus\Polycart\Domains\Cart\Data\ListCartsData;
 use RefactorCircus\Polycart\Domains\Cart\Events\CartsListedActionEvent;
 use RefactorCircus\Polycart\Domains\Cart\Events\CartsListingActionEvent;
+use RefactorCircus\Polycart\Domains\Cart\Events\CartsListingFailedActionEvent;
 use RefactorCircus\Polycart\Domains\Cart\Models\CartModel;
 use RefactorCircus\Polycart\Domains\Scope\Models\CartPathModel;
 use RefactorCircus\Polycart\Support\Morphs;
+use Throwable;
 
 final class ListCartsAction
 {
@@ -26,7 +28,13 @@ final class ListCartsAction
     {
         CartsListingActionEvent::dispatch($filters, $viewer);
 
-        $result = $this->perform($filters, $viewer);
+        try {
+            $result = $this->perform($filters, $viewer);
+        } catch (Throwable $exception) {
+            CartsListingFailedActionEvent::dispatch($exception, $filters, $viewer);
+
+            throw $exception;
+        }
 
         CartsListedActionEvent::dispatch($result, $viewer);
 

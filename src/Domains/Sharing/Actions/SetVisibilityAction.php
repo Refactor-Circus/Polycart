@@ -10,7 +10,9 @@ use RefactorCircus\Polycart\Domains\Sharing\Data\SetVisibilityData;
 use RefactorCircus\Polycart\Domains\Sharing\Enums\Visibility;
 use RefactorCircus\Polycart\Domains\Sharing\Events\VisibilityChangedActionEvent;
 use RefactorCircus\Polycart\Domains\Sharing\Events\VisibilityChangingActionEvent;
+use RefactorCircus\Polycart\Domains\Sharing\Events\VisibilityChangingFailedActionEvent;
 use RefactorCircus\Polycart\Domains\Sharing\Exceptions\SharingException;
+use Throwable;
 
 /**
  * Widen or narrow who sees a cart without being shared in.
@@ -25,7 +27,13 @@ final class SetVisibilityAction
 
         VisibilityChangingActionEvent::dispatch($cart, $data);
 
-        $result = $this->perform($cart, $data->visibility);
+        try {
+            $result = $this->perform($cart, $data->visibility);
+        } catch (Throwable $exception) {
+            VisibilityChangingFailedActionEvent::dispatch($exception, $cart, $data);
+
+            throw $exception;
+        }
 
         VisibilityChangedActionEvent::dispatch($result, $from, $result->visibility ?? Visibility::Private);
 

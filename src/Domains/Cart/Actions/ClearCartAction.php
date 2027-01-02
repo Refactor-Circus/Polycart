@@ -7,8 +7,10 @@ namespace RefactorCircus\Polycart\Domains\Cart\Actions;
 use Illuminate\Database\ConnectionInterface;
 use RefactorCircus\Polycart\Domains\Cart\Events\CartClearedActionEvent;
 use RefactorCircus\Polycart\Domains\Cart\Events\CartClearingActionEvent;
+use RefactorCircus\Polycart\Domains\Cart\Events\CartClearingFailedActionEvent;
 use RefactorCircus\Polycart\Domains\Cart\Models\CartModel;
 use RefactorCircus\Polycart\Domains\CartLine\Actions\RemoveLineAction;
+use Throwable;
 
 /**
  * Remove every line from a cart.
@@ -24,7 +26,13 @@ final class ClearCartAction
     {
         CartClearingActionEvent::dispatch($cart);
 
-        $result = $this->perform($cart);
+        try {
+            $result = $this->perform($cart);
+        } catch (Throwable $exception) {
+            CartClearingFailedActionEvent::dispatch($exception, $cart);
+
+            throw $exception;
+        }
 
         CartClearedActionEvent::dispatch($result);
 
