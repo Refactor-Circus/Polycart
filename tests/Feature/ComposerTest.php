@@ -30,8 +30,8 @@ it('requires Keystone and Keen and no other suite package', function (): void {
     ksort($suite);
 
     expect($suite)->toBe([
-        'refactor-circus/keen' => '^4.0',
-        'refactor-circus/keystone' => '^4.0',
+        'refactor-circus/keen' => '^4.1',
+        'refactor-circus/keystone' => '^4.1',
     ]);
 });
 
@@ -95,7 +95,7 @@ it('regenerates openapi.json and the client in client:generate', function (): vo
 it('requires Passport, the JSON API\'s default guard, and Keystone 4', function (): void {
     expect(composerSection('require'))
         ->toHaveKey('laravel/passport', '^13.12')
-        ->toHaveKey('refactor-circus/keystone', '^4.0');
+        ->toHaveKey('refactor-circus/keystone', '^4.1');
 });
 
 it('builds against Cortex 4 to test its integration, with Keen required rather than a dev dependency', function (): void {

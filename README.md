@@ -644,6 +644,20 @@ The code is organised into domain modules under `src/Domains/{Domain}` (`Refacto
 
 Polycart stands on [refactor-circus/keystone](https://github.com/Refactor-Circus/Keystone), the runtime the Refactor Circus packages share: its HTTP and MCP request bases, MCP tool and server bases, authorizer, abilities and permissions, event contracts and model-event trait are used as they are. Cross-domain code stays outside the domains: the `Polycart` entry point and facade, `Mcp\Request` (Keystone's MCP request plus the `cortex` surface for agent calls and line reason codes), the MCP server, and `Support/` (morph lookups, table names and the base policy). Polycart ships no views, translations or PHP UI; the OpenAPI document, the TypeScript client (`client/`) and the Atrium module (`atrium/` sources, `dist/atrium/` build) sit beside the PHP code. Domain providers extend Keystone's `ServiceProvider` directly. Each change's history is refactor-circus/keen's: Polycart's events implement Keen's `Auditable`, its carts and lines are labelled through Keen's `AuditHooks`, and Polycart serves the history route (`Keen::historyRoutes()`) and tool (`Keen::historyTools()`) under the rule it registers with `Keen::authorizeHistory()`.
 
+## Features
+
+Each of these can be turned on and off. With [Laravel Pennant](https://laravel.com/docs/pennant) installed the flag decides, for everyone or for one user, and the config switch is only its starting value: once Pennant has stored a flag, change the flag and not the config. Without Pennant the config switch decides.
+
+| Flag | Config switch in `config/polycart.php` | Default | What it covers |
+|---|---|---|---|
+| `polycart.api` | `routes.enabled` | on | The JSON API |
+| `polycart.mcp` | `mcp.web.enabled` | on | The web MCP server |
+| `polycart.history.api` | `keen.history.routes` | on | The route that lists this package's history, served through Keen |
+| `polycart.history.mcp` | `keen.history.mcp` | on | The history tool on the MCP server |
+| `polycart.cortex` | `cortex.enabled` | on | Offering the MCP server and its tools to agents, with Cortex installed. One value for everyone |
+
+`Feature::for(null)->activate('polycart.api')` sets a flag for everyone, and `Feature::for($user)->activate(...)` for one user. Pennant's own `database` store keeps what it has already given each user, so there also call `Feature::activateForEveryone('polycart.api')`. With Pennant every route is registered and answers 404 while its flag is off. A flag says whether a feature exists; permissions still decide who may use it.
+
 ## Testing
 
 ```bash
