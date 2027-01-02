@@ -28,7 +28,12 @@ class PolycartServiceProvider extends PackageServiceProvider
         return Package::make('polycart', __NAMESPACE__)
             ->label('Polycart')
             ->server(PolycartServer::class)
-            ->authorization();
+            ->authorization()
+            ->feature('api', config: 'routes.enabled', default: true)
+            ->feature('mcp', config: 'mcp.web.enabled', default: true)
+            ->feature('history.api', config: 'keen.history.routes', default: false, strict: true)
+            ->feature('history.mcp', config: 'keen.history.mcp', default: false, strict: true)
+            ->feature('cortex', config: 'cortex.enabled', default: true, everyone: true);
     }
 
     /**

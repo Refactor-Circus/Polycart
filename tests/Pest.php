@@ -16,6 +16,7 @@ use RefactorCircus\Polycart\Tests\Fixtures\Models\Person;
 use RefactorCircus\Polycart\Tests\Fixtures\Models\Product;
 use RefactorCircus\Polycart\Tests\Fixtures\Models\Team;
 use RefactorCircus\Polycart\Tests\HistoryOffTestCase;
+use RefactorCircus\Polycart\Tests\PennantTestCase;
 use RefactorCircus\Polycart\Tests\RenamedTablesTestCase;
 use RefactorCircus\Polycart\Tests\TestCase;
 use Workbench\App\Models\User;
@@ -23,6 +24,7 @@ use Workbench\Database\Factories\UserFactory;
 
 // Every suite runs with Keen, which Polycart requires.
 uses(TestCase::class)->in('Feature', 'Unit', 'Keen');
+uses(PennantTestCase::class)->in('Pennant');
 uses(CortexTestCase::class)->in('Cortex');
 uses(RenamedTablesTestCase::class)->in('Modes/RenamedTables');
 uses(HistoryOffTestCase::class)->in('Modes/HistoryOff');
