@@ -25,7 +25,7 @@ class CartLineServiceProvider extends ServiceProvider
         // any other by what it is for. Only while Polycart audits, known once
         // every provider booted.
         $this->app->booted(function (): void {
-            if (! Keen::audits($this->package())) {
+            if (! Keen::mayAudit($this->package())) {
                 return;
             }
 
